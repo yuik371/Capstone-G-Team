@@ -20,5 +20,6 @@ hospitals_collection = db["hospitals"]
 patients_collection = db["patients"]
 amb_collection = db["amb"]
 account_request_collection = db["account_request"]
+emergency_request_collection = db["emergency_request"]
 
 

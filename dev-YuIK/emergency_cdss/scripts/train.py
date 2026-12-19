@@ -1,8 +1,9 @@
-"""Train and cross-validate an AI-Hub five-stage burn classifier.
+"""Train and cross-validate AI-Hub five-stage or external three-class burns.
 
-Input CSV columns: ``path,stage`` and, when available, ``patient_id`` or
-``group_id``. Do not copy restricted AI-Hub images or identifiers outside
-their approved environment.
+AI-Hub manifest columns: ``path,stage``. External manifest columns:
+``path,class_name``. Either can include ``patient_id`` or ``group_id``.
+Do not copy restricted AI-Hub images or identifiers outside their approved
+environment.
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ from torchvision import transforms
 
 from emergency_cdss.burn_severity_service import STAGE_CLASSES, _make_model
 
+EXTERNAL_BURN_CLASSES = ("first_degree", "second_degree", "third_degree")
+
 
 class BurnManifestDataset(Dataset):
     def __init__(
@@ -52,7 +55,7 @@ class BurnManifestDataset(Dataset):
             if image_file.width < 300 or image_file.height < 300:
                 raise ValueError(f"Image is smaller than 300x300: {row['path']}")
             image = image_file.convert("RGB")
-        return self.transform(image), int(row["stage"])
+        return self.transform(image), int(row["label"])
 
 
 def expected_calibration_error(
@@ -74,17 +77,21 @@ def expected_calibration_error(
     return errors
 
 
-def calculate_metrics(targets: np.ndarray, probabilities: np.ndarray) -> dict[str, Any]:
+def calculate_metrics(
+    targets: np.ndarray,
+    probabilities: np.ndarray,
+    class_names: tuple[str, ...],
+) -> dict[str, Any]:
     predictions = probabilities.argmax(axis=1)
-    matrix = confusion_matrix(targets, predictions, labels=range(len(STAGE_CLASSES)))
+    matrix = confusion_matrix(targets, predictions, labels=range(len(class_names)))
     per_class_sensitivity = np.divide(
         matrix.diagonal(),
         matrix.sum(axis=1),
-        out=np.zeros(len(STAGE_CLASSES), dtype=float),
+        out=np.zeros(len(class_names), dtype=float),
         where=matrix.sum(axis=1) != 0,
     )
     per_class_specificity = []
-    for index in range(len(STAGE_CLASSES)):
+    for index in range(len(class_names)):
         true_negative = matrix.sum() - matrix[index, :].sum() - matrix[:, index].sum() + matrix[index, index]
         false_positive = matrix[:, index].sum() - matrix[index, index]
         denominator = true_negative + false_positive
@@ -96,7 +103,7 @@ def calculate_metrics(targets: np.ndarray, probabilities: np.ndarray) -> dict[st
             roc_auc_score(
                 targets,
                 probabilities,
-                labels=range(len(STAGE_CLASSES)),
+                labels=range(len(class_names)),
                 multi_class="ovr",
                 average="macro",
             )
@@ -111,7 +118,7 @@ def calculate_metrics(targets: np.ndarray, probabilities: np.ndarray) -> dict[st
             precision_score(
                 targets,
                 predictions,
-                labels=range(len(STAGE_CLASSES)),
+                labels=range(len(class_names)),
                 average="macro",
                 zero_division=0,
             )
@@ -120,7 +127,7 @@ def calculate_metrics(targets: np.ndarray, probabilities: np.ndarray) -> dict[st
             f1_score(
                 targets,
                 predictions,
-                labels=range(len(STAGE_CLASSES)),
+                labels=range(len(class_names)),
                 average="macro",
                 zero_division=0,
             )
@@ -128,12 +135,12 @@ def calculate_metrics(targets: np.ndarray, probabilities: np.ndarray) -> dict[st
         "auroc_ovr_macro": auc,
         "ece_15_bins": expected_calibration_error(probabilities, targets),
         "per_class_sensitivity": {
-            stage: float(per_class_sensitivity[index])
-            for index, stage in enumerate(STAGE_CLASSES)
+            name: float(per_class_sensitivity[index])
+            for index, name in enumerate(class_names)
         },
         "per_class_specificity": {
-            stage: per_class_specificity[index]
-            for index, stage in enumerate(STAGE_CLASSES)
+            name: per_class_specificity[index]
+            for index, name in enumerate(class_names)
         },
         "confusion_matrix": matrix.tolist(),
     }
@@ -148,30 +155,44 @@ def _mean_metric(results: list[dict[str, Any]], metric: str) -> float | None:
     return float(np.mean(values)) if values else None
 
 
-def read_manifest(path: Path) -> list[dict[str, str]]:
+def read_manifest(path: Path, task: str) -> tuple[list[dict[str, str]], tuple[str, ...]]:
+    if task == "aihub_5stage":
+        label_column = "stage"
+        class_names = STAGE_CLASSES
+    elif task == "external_3class":
+        label_column = "class_name"
+        class_names = EXTERNAL_BURN_CLASSES
+    else:
+        raise ValueError(f"Unsupported task: {task}")
     with path.open(newline="", encoding="utf-8-sig") as file:
         reader = csv.DictReader(file)
-        if not {"path", "stage"}.issubset(reader.fieldnames or []):
-            raise ValueError("Manifest must contain path and stage columns")
+        if not {"path", label_column}.issubset(reader.fieldnames or []):
+            raise ValueError(
+                f"Manifest for {task} must contain path and {label_column} columns"
+            )
         rows = []
         for line, row in enumerate(reader, start=2):
-            stage = str(row["stage"]).strip()
+            label = str(row[label_column]).strip()
             image_path = Path(row["path"])
-            if stage not in STAGE_CLASSES:
-                raise ValueError(f"Invalid stage {stage!r} at CSV line {line}")
+            if label not in class_names:
+                raise ValueError(
+                    f"Invalid {label_column} {label!r} at CSV line {line}; "
+                    f"expected one of {', '.join(class_names)}"
+                )
             if not image_path.is_file():
                 raise FileNotFoundError(f"Image not found at CSV line {line}: {image_path}")
             group = (row.get("patient_id") or row.get("group_id") or "").strip()
             rows.append(
                 {
                     "path": str(image_path.resolve()),
-                    "stage": stage,
+                    "label": str(class_names.index(label)),
+                    "class_name": label,
                     "group": group,
                 }
             )
     if len(rows) < 2:
         raise ValueError("Manifest needs at least two images")
-    return rows
+    return rows, class_names
 
 
 def _autocast(device: torch.device, enabled: bool):
@@ -203,6 +224,7 @@ def _predict(
 
 def train_fold(
     rows: list[dict[str, str]],
+    class_names: tuple[str, ...],
     train_indices: np.ndarray,
     valid_indices: np.ndarray,
     args: argparse.Namespace,
@@ -241,7 +263,7 @@ def train_fold(
         shuffle=False,
         **loader_options,
     )
-    model = _make_model().to(device)
+    model = _make_model(num_classes=len(class_names)).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay
@@ -249,7 +271,12 @@ def train_fold(
     scaler = torch.amp.GradScaler("cuda", enabled=args.amp and device.type == "cuda")
     best_f1 = -1.0
     best_metrics: dict[str, Any] | None = None
-    checkpoint_path = args.output_dir / f"burn_efficientnet_v2_s_fold_{fold}.pt"
+    checkpoint_prefix = (
+        "burn_efficientnet_v2_s"
+        if args.task == "aihub_5stage"
+        else "burn_external_3class_efficientnet_v2_s"
+    )
+    checkpoint_path = args.output_dir / f"{checkpoint_prefix}_fold_{fold}.pt"
     for epoch in range(1, args.epochs + 1):
         model.train()
         for images, labels in train_loader:
@@ -263,7 +290,7 @@ def train_fold(
             scaler.update()
 
         targets, probabilities = _predict(model, valid_loader, device, args.amp)
-        metrics = calculate_metrics(targets, probabilities)
+        metrics = calculate_metrics(targets, probabilities, class_names)
         print(
             f"fold={fold} epoch={epoch}/{args.epochs} "
             f"val_macro_f1={metrics['macro_f1']:.4f} "
@@ -274,9 +301,14 @@ def train_fold(
             best_metrics = metrics
             torch.save(
                 {
-                    "model_name": "efficientnet_v2_s",
+                    "model_name": (
+                        "efficientnet_v2_s"
+                        if args.task == "aihub_5stage"
+                        else "efficientnet_v2_s_external_3class"
+                    ),
                     "model_state_dict": model.state_dict(),
-                    "classes": list(STAGE_CLASSES),
+                    "classes": list(class_names),
+                    "task": args.task,
                     "input_size": 384,
                     "fold": fold,
                     "epoch": epoch,
@@ -295,6 +327,12 @@ def train_fold(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--task",
+        choices=("aihub_5stage", "external_3class"),
+        default="aihub_5stage",
+        help="Keep external 3-class burn labels separate from the AI-Hub stage standard.",
+    )
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--folds", type=int, default=5)
@@ -312,8 +350,19 @@ def main() -> None:
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    rows = read_manifest(args.manifest)
-    labels = np.asarray([int(row["stage"]) for row in rows])
+    rows, class_names = read_manifest(args.manifest, args.task)
+    labels = np.asarray([int(row["label"]) for row in rows])
+    class_counts = np.bincount(labels, minlength=len(class_names))
+    missing_classes = [
+        class_names[index]
+        for index, count in enumerate(class_counts)
+        if count == 0
+    ]
+    if missing_classes:
+        raise ValueError(
+            "Training manifest has no images for class(es): "
+            + ", ".join(missing_classes)
+        )
     groups = np.asarray([row["group"] for row in rows])
     if np.any(groups != "") and not np.all(groups != ""):
         raise ValueError(
@@ -321,10 +370,24 @@ def main() -> None:
         )
     use_groups = bool(np.all(groups != ""))
     if use_groups:
+        if len(np.unique(groups)) < args.folds:
+            raise ValueError(
+                f"GroupKFold with {args.folds} folds needs at least "
+                f"{args.folds} unique patient/group IDs"
+            )
         splitter = GroupKFold(n_splits=args.folds)
         splits = splitter.split(np.zeros(len(rows)), labels, groups)
         args.split_strategy = "GroupKFold(patient_id/group_id)"
     else:
+        if int(class_counts.min()) < args.folds:
+            raise ValueError(
+                f"StratifiedKFold with {args.folds} folds needs at least "
+                f"{args.folds} images per class; counts are "
+                + ", ".join(
+                    f"{class_names[index]}={count}"
+                    for index, count in enumerate(class_counts)
+                )
+            )
         splitter = StratifiedKFold(
             n_splits=args.folds, shuffle=True, random_state=args.seed
         )
@@ -333,17 +396,14 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     results = [
-        train_fold(rows, train_indices, valid_indices, args, device, fold)
+        train_fold(rows, class_names, train_indices, valid_indices, args, device, fold)
         for fold, (train_indices, valid_indices) in enumerate(splits, start=1)
     ]
     summary = {
+        "task": args.task,
         "model": "EfficientNetV2-Small",
-        "stage_mapping": {
-            "0": "1st-degree",
-            "1": "2nd-degree superficial",
-            "2": "2nd-degree deep",
-            "3": "3rd-degree",
-            "4": "4th-degree",
+        "class_mapping": {
+            str(index): class_name for index, class_name in enumerate(class_names)
         },
         "split_strategy": args.split_strategy,
         "folds": results,
@@ -360,6 +420,19 @@ def main() -> None:
             )
         },
     }
+    if args.task == "aihub_5stage":
+        summary["stage_semantics"] = {
+            "0": "1st-degree",
+            "1": "2nd-degree superficial",
+            "2": "2nd-degree deep",
+            "3": "3rd-degree",
+            "4": "4th-degree",
+        }
+    else:
+        summary["caveat"] = (
+            "External three-class experiment; second degree is combined and is "
+            "not equivalent to the AI-Hub five-stage standard."
+        )
     (args.output_dir / "cross_validation_metrics.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )

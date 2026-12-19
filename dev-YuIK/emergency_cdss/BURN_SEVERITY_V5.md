@@ -17,7 +17,7 @@
 
 ## 실행
 
-`dev-YuIK` 디렉터리를 Python 경로에 포함하고 `emergency_cdss/requirements.txt`를 설치합니다. CSV manifest는 `path,stage`를 포함하며, 환자/케이스 식별자를 안전한 로컬 환경에서 쓸 수 있을 때 `patient_id` 또는 `group_id` 열을 추가합니다.
+`dev-YuIK` 디렉터리를 Python 경로에 포함하고 `emergency_cdss/requirements.txt`를 설치합니다. AI-Hub 5단계 manifest는 `path,stage`를 포함하며, 환자/케이스 식별자를 안전한 로컬 환경에서 쓸 수 있을 때 `patient_id` 또는 `group_id` 열을 추가합니다. 외부 데이터가 1도/2도(통합)/3도만 제공한다면 아래 3-class 실험 경로를 사용합니다. 두 과제의 체크포인트와 라벨 의미는 서로 바꿔 쓸 수 없습니다.
 
 ```bash
 python -m emergency_cdss.scripts.train \
@@ -27,6 +27,26 @@ python -m emergency_cdss.scripts.train \
 ```
 
 환자/그룹 열이 manifest 전체에서 제공되면 GroupKFold를 적용하고, 없으면 StratifiedKFold로 분할합니다. 데이터가 적어 각 클래스에 fold 수만큼 표본이 없으면 교차검증은 실행되지 않으므로 표본 수를 확인합니다. 모델 파일은 `BURN_SEVERITY_WEIGHTS` 환경변수로 설정합니다. 백엔드는 AI 모듈을 이 저장소의 `dev-YuIK` 경로에서 읽으며, MongoDB 환경 설정은 기존 backend 구성을 사용합니다.
+
+### 외부 표의 자동 manifest 생성 (1도/2도/3도 3-class)
+
+이미지 한 장씩 manifest에 직접 입력하지 않습니다. Excel 라벨 표를 CSV UTF-8로 저장한 뒤 `filename`, `first degree`, `second degree`, `third degree`, `unlabeled` 열과 이미지 폴더를 지정하면 파일을 자동으로 대조합니다. TSV도 지원합니다. 아래 예시는 PowerShell에서 `dev-yuik` 디렉터리에 있을 때 실행합니다.
+
+```powershell
+python -m emergency_cdss.scripts.prepare_external_burn_manifest `
+  --annotations ".\data\burn_labels.csv" `
+  --images-dir ".\data\images" `
+  --output ".\data\burn_manifest.csv"
+
+python -m emergency_cdss.scripts.train `
+  --task external_3class `
+  --manifest ".\data\burn_manifest.csv" `
+  --output-dir ".\output\burn_external_3class" `
+  --folds 5 `
+  --epochs 10
+```
+
+`unlabeled=1` 행은 제외하고, 라벨이 하나만 선택된 행만 사용합니다. 이미지가 누락되거나 파일명이 `#NAME?`처럼 깨진 라벨 행, 다중 라벨 행은 명시적 오류로 알려 주므로 원본 표에서 수정해야 합니다. 현재 표에는 환자/케이스 ID와 2도의 표재성/심재성 구분이 없으므로 이 작업은 **1도·2도(통합)·3도 외부 3-class 실험**입니다. AI-Hub 표준 stage 0–4 학습이나 예측 API에 사용할 수 없습니다. 그룹 ID가 없으면 StratifiedKFold가 적용되므로 같은 환자 이미지가 섞였는지 별도로 확인해야 합니다.
 
 ## 품질·검수·거버넌스 체크리스트
 

@@ -30,25 +30,24 @@ python -m emergency_cdss.scripts.train \
 
 ### 외부 표의 자동 manifest 생성 (1도/2도/3도 3-class)
 
-이미지 한 장씩 manifest에 직접 입력하지 않습니다. Excel 라벨 표를 CSV UTF-8로 저장한 뒤 `filename`, `first degree`, `second degree`, `third degree`, `unlabeled` 열과 이미지 폴더를 지정하면 파일을 자동으로 대조합니다. TSV도 지원합니다. 아래 예시는 PowerShell에서 `dev-yuik` 디렉터리에 있을 때 실행합니다.
+이미지 한 장씩 manifest에 직접 입력하지 않습니다. Excel 라벨 표를 CSV UTF-8로 저장한 뒤 `filename`, `first degree`, `second degree`, `third degree`, `unlabeled` 열과 `train`, `val` 또는 `valid`, `test` 이미지 폴더가 든 데이터 루트를 지정하면 split을 보존해 자동으로 대조합니다. 아래 예시는 PowerShell에서 `dev-yuik` 디렉터리에 있을 때 실행합니다.
 
 ```powershell
 python -m emergency_cdss.scripts.prepare_external_burn_manifest `
   --annotations ".\data\burn_labels.csv" `
-  --images-dir ".\data\images" `
+  --data-root ".\data" `
   --output ".\data\burn_manifest.csv"
 
 python -m emergency_cdss.scripts.train `
   --task external_3class `
   --manifest ".\data\burn_manifest.csv" `
   --output-dir ".\output\burn_external_3class" `
-  --folds 5 `
   --epochs 10
 ```
 
-`unlabeled=1` 행은 제외하고, 라벨이 하나만 선택된 행만 사용합니다. 이미지가 누락되거나 파일명이 `#NAME?`처럼 깨진 라벨 행, 다중 라벨 행은 명시적 오류로 알려 주므로 원본 표에서 수정해야 합니다. 현재 표에는 환자/케이스 ID와 2도의 표재성/심재성 구분이 없으므로 이 작업은 **1도·2도(통합)·3도 외부 3-class 실험**입니다. AI-Hub 표준 stage 0–4 학습이나 예측 API에 사용할 수 없습니다. 그룹 ID가 없으면 StratifiedKFold가 적용되므로 같은 환자 이미지가 섞였는지 별도로 확인해야 합니다.
+`unlabeled=1` 행은 제외하고, 라벨이 하나만 선택된 행만 사용합니다. 이미지가 누락되거나 파일명이 `#NAME?`처럼 깨진 라벨 행, 다중 라벨 행은 명시적 오류로 알려 주므로 원본 표에서 수정해야 합니다. 학습 시에는 기존 분할을 유지해 `train`만 가중치 학습에, `val`만 epoch별 체크포인트 선택에, `test`는 마지막 1회 평가에 사용합니다. 결과는 `evaluation_metrics.json`에 저장됩니다. 현재 표에는 환자/케이스 ID와 2도의 표재성/심재성 구분이 없으므로 이 작업은 **1도·2도(통합)·3도 외부 3-class 실험**입니다. AI-Hub 표준 stage 0–4 학습이나 예측 API에 사용할 수 없습니다.
 
-입력 표의 클래스 열은 숫자 `0`/`1`로 저장하고, unlabeled 행은 세 화상 클래스가 모두 `0`인지 확인합니다. 5-fold StratifiedKFold를 쓰려면 각 클래스에 최소 5개 이미지가 있어야 합니다. 이 데이터에 환자 단위 식별 정보가 없다면 결과 해석 시 동일 환자 이미지 간 데이터 누출 가능성을 제한할 수 없다는 점을 함께 기록합니다.
+입력 표의 클래스 열은 숫자 `0`/`1`로 저장하고, unlabeled 행은 세 화상 클래스가 모두 `0`인지 확인합니다. 이미 분리된 데이터에 동일 환자 이미지가 여러 split으로 나뉘지 않았는지 원본 분할의 생성 기준을 확인하세요. 환자 단위 식별 정보가 없다면 그룹 간 누출을 코드에서 검증할 수 없습니다.
 
 ## 품질·검수·거버넌스 체크리스트
 

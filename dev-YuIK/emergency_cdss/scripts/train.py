@@ -155,7 +155,10 @@ def _mean_metric(results: list[dict[str, Any]], metric: str) -> float | None:
     return float(np.mean(values)) if values else None
 
 
-def read_manifest(path: Path, task: str) -> tuple[list[dict[str, str]], tuple[str, ...]]:
+def read_manifest(
+    path: Path,
+    task: str,
+) -> tuple[list[dict[str, str]], tuple[str, ...], bool]:
     if task == "aihub_5stage":
         label_column = "stage"
         class_names = STAGE_CLASSES
@@ -171,6 +174,7 @@ def read_manifest(path: Path, task: str) -> tuple[list[dict[str, str]], tuple[st
                 f"Manifest for {task} must contain path and {label_column} columns"
             )
         rows = []
+        has_split_column = "split" in (reader.fieldnames or [])
         for line, row in enumerate(reader, start=2):
             label = str(row[label_column]).strip()
             image_path = Path(row["path"])
@@ -182,17 +186,29 @@ def read_manifest(path: Path, task: str) -> tuple[list[dict[str, str]], tuple[st
             if not image_path.is_file():
                 raise FileNotFoundError(f"Image not found at CSV line {line}: {image_path}")
             group = (row.get("patient_id") or row.get("group_id") or "").strip()
+            split_name = (row.get("split") or "").strip().casefold()
+            if split_name == "valid":
+                split_name = "val"
+            if has_split_column and split_name not in {"train", "val", "test"}:
+                raise ValueError(
+                    f"Invalid or missing split {split_name!r} at CSV line {line}; "
+                    "expected train, val/valid, or test"
+                )
             rows.append(
                 {
                     "path": str(image_path.resolve()),
                     "label": str(class_names.index(label)),
                     "class_name": label,
                     "group": group,
+                    "split": split_name,
                 }
             )
     if len(rows) < 2:
         raise ValueError("Manifest needs at least two images")
-    return rows, class_names
+    paths = [row["path"] for row in rows]
+    if len(set(paths)) != len(paths):
+        raise ValueError("Manifest contains duplicate image paths")
+    return rows, class_names, has_split_column
 
 
 def _autocast(device: torch.device, enabled: bool):
@@ -350,55 +366,137 @@ def main() -> None:
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
 
-    rows, class_names = read_manifest(args.manifest, args.task)
+    rows, class_names, has_fixed_splits = read_manifest(args.manifest, args.task)
     labels = np.asarray([int(row["label"]) for row in rows])
-    class_counts = np.bincount(labels, minlength=len(class_names))
-    missing_classes = [
-        class_names[index]
-        for index, count in enumerate(class_counts)
-        if count == 0
-    ]
-    if missing_classes:
-        raise ValueError(
-            "Training manifest has no images for class(es): "
-            + ", ".join(missing_classes)
-        )
     groups = np.asarray([row["group"] for row in rows])
     if np.any(groups != "") and not np.all(groups != ""):
         raise ValueError(
             "Group IDs must be present for every manifest row or omitted for every row"
         )
-    use_groups = bool(np.all(groups != ""))
-    if use_groups:
-        if len(np.unique(groups)) < args.folds:
+    if has_fixed_splits:
+        split_values = np.asarray([row["split"] for row in rows])
+        available_splits = set(split_values)
+        if available_splits != {"train", "val", "test"}:
             raise ValueError(
-                f"GroupKFold with {args.folds} folds needs at least "
-                f"{args.folds} unique patient/group IDs"
+                "A fixed-split manifest must contain train, val/valid, and test "
+                f"rows; found {', '.join(sorted(available_splits))}"
             )
-        splitter = GroupKFold(n_splits=args.folds)
-        splits = splitter.split(np.zeros(len(rows)), labels, groups)
-        args.split_strategy = "GroupKFold(patient_id/group_id)"
-    else:
-        if int(class_counts.min()) < args.folds:
-            raise ValueError(
-                f"StratifiedKFold with {args.folds} folds needs at least "
-                f"{args.folds} images per class; counts are "
-                + ", ".join(
-                    f"{class_names[index]}={count}"
-                    for index, count in enumerate(class_counts)
-                )
-            )
-        splitter = StratifiedKFold(
-            n_splits=args.folds, shuffle=True, random_state=args.seed
+        if np.all(groups != ""):
+            group_splits = {
+                split: set(groups[split_values == split])
+                for split in ("train", "val", "test")
+            }
+            if (
+                group_splits["train"] & group_splits["val"]
+                or group_splits["train"] & group_splits["test"]
+                or group_splits["val"] & group_splits["test"]
+            ):
+                raise ValueError("A patient/group ID appears in multiple data splits")
+        train_indices = np.flatnonzero(split_values == "train")
+        valid_indices = np.flatnonzero(split_values == "val")
+        test_indices = np.flatnonzero(split_values == "test")
+        train_counts = np.bincount(
+            labels[train_indices], minlength=len(class_names)
         )
-        splits = splitter.split(np.zeros(len(rows)), labels)
-        args.split_strategy = "StratifiedKFold(no group identifiers available)"
+        missing_train_classes = [
+            class_names[index]
+            for index, count in enumerate(train_counts)
+            if count == 0
+        ]
+        if missing_train_classes:
+            raise ValueError(
+                "Training split has no images for class(es): "
+                + ", ".join(missing_train_classes)
+            )
+        args.split_strategy = "Provided train/val/test (test held out)"
+        split_iterator = [
+            (train_indices, valid_indices, test_indices),
+        ]
+    else:
+        class_counts = np.bincount(labels, minlength=len(class_names))
+        missing_classes = [
+            class_names[index]
+            for index, count in enumerate(class_counts)
+            if count == 0
+        ]
+        if missing_classes:
+            raise ValueError(
+                "Training manifest has no images for class(es): "
+                + ", ".join(missing_classes)
+            )
+        use_groups = bool(np.all(groups != ""))
+        if use_groups:
+            if len(np.unique(groups)) < args.folds:
+                raise ValueError(
+                    f"GroupKFold with {args.folds} folds needs at least "
+                    f"{args.folds} unique patient/group IDs"
+                )
+            splitter = GroupKFold(n_splits=args.folds)
+            splits = splitter.split(np.zeros(len(rows)), labels, groups)
+            args.split_strategy = "GroupKFold(patient_id/group_id)"
+        else:
+            if int(class_counts.min()) < args.folds:
+                raise ValueError(
+                    f"StratifiedKFold with {args.folds} folds needs at least "
+                    f"{args.folds} images per class; counts are "
+                    + ", ".join(
+                        f"{class_names[index]}={count}"
+                        for index, count in enumerate(class_counts)
+                    )
+                )
+            splitter = StratifiedKFold(
+                n_splits=args.folds, shuffle=True, random_state=args.seed
+            )
+            splits = splitter.split(np.zeros(len(rows)), labels)
+            args.split_strategy = "StratifiedKFold(no group identifiers available)"
+        split_iterator = [
+            (train_indices, valid_indices, np.asarray([], dtype=int))
+            for train_indices, valid_indices in splits
+        ]
+
     args.output_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    results = [
-        train_fold(rows, class_names, train_indices, valid_indices, args, device, fold)
-        for fold, (train_indices, valid_indices) in enumerate(splits, start=1)
-    ]
+    results = []
+    for fold, (train_indices, valid_indices, test_indices) in enumerate(
+        split_iterator, start=1
+    ):
+        result = train_fold(
+            rows, class_names, train_indices, valid_indices, args, device, fold
+        )
+        if len(test_indices):
+            test_rows = [rows[index] for index in test_indices]
+            test_transform = transforms.Compose(
+                [
+                    transforms.Resize((384, 384)),
+                    transforms.ToTensor(),
+                    transforms.Normalize(
+                        (0.485, 0.456, 0.406),
+                        (0.229, 0.224, 0.225),
+                    ),
+                ]
+            )
+            test_loader = DataLoader(
+                BurnManifestDataset(test_rows, test_transform),
+                batch_size=args.batch_size,
+                shuffle=False,
+                num_workers=args.num_workers,
+                pin_memory=device.type == "cuda",
+            )
+            model = _make_model(num_classes=len(class_names)).to(device)
+            checkpoint = torch.load(
+                result["checkpoint"],
+                map_location=device,
+                weights_only=True,
+            )
+            model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+            test_targets, test_probabilities = _predict(
+                model, test_loader, device, args.amp
+            )
+            result["test_metrics"] = calculate_metrics(
+                test_targets, test_probabilities, class_names
+            )
+        results.append(result)
+
     summary = {
         "task": args.task,
         "model": "EfficientNetV2-Small",
@@ -420,6 +518,8 @@ def main() -> None:
             )
         },
     }
+    if has_fixed_splits:
+        summary["test_metrics"] = results[0]["test_metrics"]
     if args.task == "aihub_5stage":
         summary["stage_semantics"] = {
             "0": "1st-degree",
@@ -433,10 +533,16 @@ def main() -> None:
             "External three-class experiment; second degree is combined and is "
             "not equivalent to the AI-Hub five-stage standard."
         )
-    (args.output_dir / "cross_validation_metrics.json").write_text(
+    metrics_filename = (
+        "evaluation_metrics.json" if has_fixed_splits else "cross_validation_metrics.json"
+    )
+    (args.output_dir / metrics_filename).write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     print(json.dumps(summary["metric_means"], ensure_ascii=False, indent=2))
+    if has_fixed_splits:
+        print("Held-out test metrics:")
+        print(json.dumps(summary["test_metrics"], ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

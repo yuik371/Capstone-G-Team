@@ -7,78 +7,68 @@ class CabinSensorsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.panelDecoration(radius: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
           const Row(
             children: [
+              Icon(Icons.sensors_rounded, color: AppTheme.primaryRed, size: 16),
+              SizedBox(width: 6),
               Text(
-                'CABIN SENSORS & LINK',
+                '구급실 장비 및 센서 연동',
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF1F2937),
-                  letterSpacing: 0.2,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.textPrimary,
                 ),
               ),
               Spacer(),
-              Icon(Icons.sensors, color: Color(0xFF059669), size: 16),
-              SizedBox(width: 4),
+              Icon(Icons.circle, color: AppTheme.green, size: 7),
+              SizedBox(width: 5),
               Text(
-                'ALL SYNCED',
+                '전체 정상 연동',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF059669),
+                  color: AppTheme.green,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
 
-          // 3 Sensor Blocks
           Row(
             children: [
-              // Sensor 1: LP15 Defibrillator
               Expanded(
                 child: _buildSensorItem(
                   icon: Icons.monitor_heart_outlined,
-                  title: 'LP15 제세동기',
+                  title: 'LP-15 제세동기',
                   statusText: 'BT 연동됨',
-                  statusColor: const Color(0xFF991B1B),
+                  statusColor: AppTheme.crimson,
                   isDotGreen: true,
                 ),
               ),
-              const SizedBox(width: 10),
-
-              // Sensor 2: Transport Ventilator
+              const SizedBox(width: 8),
               Expanded(
                 child: _buildSensorItem(
-                  icon: Icons.air,
+                  icon: Icons.air_rounded,
                   title: '이동식 인공호흡기',
-                  statusText: '대기 중 (OK)',
-                  statusColor: const Color(0xFF059669),
+                  statusText: '대기 중 (정상)',
+                  statusColor: AppTheme.green,
                   isDotGreen: true,
                 ),
               ),
-              const SizedBox(width: 10),
-
-              // Sensor 3: Main Oxygen Tank
+              const SizedBox(width: 8),
               Expanded(
                 child: _buildSensorItem(
                   icon: Icons.propane_tank_outlined,
                   title: '주산소 탱크',
                   statusText: '14.8 MPa',
-                  statusColor: const Color(0xFF4B5563),
+                  statusColor: AppTheme.textPrimary,
                   valueBadge: '98%',
-                  badgeColor: const Color(0xFF991B1B),
+                  badgeColor: AppTheme.crimson,
                 ),
               ),
             ],
@@ -98,18 +88,14 @@ class CabinSensorsCard extends StatelessWidget {
     Color? badgeColor,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: AppTheme.wellDecoration(radius: 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: const Color(0xFF4B5563)),
+              Icon(icon, size: 17, color: AppTheme.textSecondary),
               const Spacer(),
               if (valueBadge != null)
                 Text(
@@ -117,7 +103,8 @@ class CabinSensorsCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
-                    color: badgeColor ?? const Color(0xFF1F2937),
+                    color: badgeColor ?? AppTheme.textPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 )
               else if (isDotGreen)
@@ -125,7 +112,7 @@ class CabinSensorsCard extends StatelessWidget {
                   width: 6,
                   height: 6,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF059669),
+                    color: AppTheme.green,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -135,9 +122,9 @@ class CabinSensorsCard extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF6B7280),
+              color: AppTheme.textMuted,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -146,9 +133,10 @@ class CabinSensorsCard extends StatelessWidget {
           Text(
             statusText,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 11.5,
               fontWeight: FontWeight.w800,
               color: statusColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

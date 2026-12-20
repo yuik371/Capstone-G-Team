@@ -6,264 +6,264 @@ import '../../providers/ems_provider.dart';
 class EmsSidebar extends StatelessWidget {
   const EmsSidebar({super.key});
 
+  static const List<_SidebarItemData> _items = [
+    _SidebarItemData(
+      index: 0,
+      icon: Icons.emergency_outlined,
+      activeIcon: Icons.emergency_rounded,
+      label: '응급 이송 콜',
+      shortLabel: '이송 콜',
+    ),
+    _SidebarItemData(
+      index: 1,
+      icon: Icons.monitor_heart_outlined,
+      activeIcon: Icons.monitor_heart_rounded,
+      label: '환자 생체 모니터',
+      shortLabel: '모니터',
+    ),
+    _SidebarItemData(
+      index: 2,
+      icon: Icons.medical_services_outlined,
+      activeIcon: Icons.medical_services_rounded,
+      label: '응급처치 지침·약물',
+      shortLabel: '지침',
+    ),
+    _SidebarItemData(
+      index: 3,
+      icon: Icons.assignment_outlined,
+      activeIcon: Icons.assignment_rounded,
+      label: 'ePCR 구급활동일지',
+      shortLabel: 'ePCR',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final emsProvider = context.watch<EmsProvider>();
     final selectedIndex = emsProvider.selectedSidebarIndex;
+    final bool isCompact = MediaQuery.sizeOf(context).width < 880;
 
     return Container(
-      width: 220,
+      width: isCompact ? 80 : 216,
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         border: Border(
           right: BorderSide(color: AppTheme.cardBorder, width: 1),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 10 : 12,
+        vertical: 14,
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Nav Item 0: 응급 이송 콜 (환자 정보 입력 및 긴급 콜 발송)
-          _buildNavItem(
-            context: context,
-            index: 0,
-            icon: Icons.emergency_outlined,
-            label: '응급 이송 콜',
-            isSelected: selectedIndex == 0,
-            onTap: () => emsProvider.setSidebarIndex(0),
-          ),
-          const SizedBox(height: 10),
-
-          // Nav Item 1: 응급 GIS 및 환자 모니터 (실시간 생체징후 및 처치 모니터)
-          _buildNavItem(
-            context: context,
-            index: 1,
-            icon: Icons.monitor_heart_outlined,
-            label: '응급 GIS 및 환자 모니터',
-            isSelected: selectedIndex == 1,
-            onTap: () => emsProvider.setSidebarIndex(1),
-          ),
-          const SizedBox(height: 10),
-
-          // Nav Item 2: 응급처치 지침 및 약물
-          _buildNavItem(
-            context: context,
-            index: 2,
-            icon: Icons.medical_services_outlined,
-            label: '응급처치 지침 및 약물',
-            isSelected: selectedIndex == 2,
-            onTap: () => emsProvider.setSidebarIndex(2),
-          ),
-          const SizedBox(height: 10),
-
-          // Nav Item 3: ePCR 구급활동일지
-          _buildNavItem(
-            context: context,
-            index: 3,
-            icon: Icons.assignment_outlined,
-            label: 'ePCR 구급활동일지',
-            isSelected: selectedIndex == 3,
-            onTap: () => emsProvider.setSidebarIndex(3),
-          ),
+          ..._items.map((item) {
+            final isSelected = selectedIndex == item.index;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: _buildNavItem(
+                item: item,
+                isSelected: isSelected,
+                isCompact: isCompact,
+                onTap: () => emsProvider.setSidebarIndex(item.index),
+              ),
+            );
+          }),
 
           const Spacer(),
 
-          // Tablet Battery Status
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFB),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
-            ),
-            child: const FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '구급 단말기 전원',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF4B5563),
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.battery_charging_full, color: Color(0xFF059669), size: 16),
-                      SizedBox(width: 4),
-                      Text(
-                        '98%',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF059669),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // CODE BLUE 신속선언 Critical Action Button
-          InkWell(
-            onTap: () => _showCodeBlueDialog(context),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF8B1515),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF8B1515).withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: const FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.warning_amber_rounded, color: Colors.white, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'CODE BLUE 신속선언',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.white,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          // Bottom SSE & Terminal Power Module
+          _buildBottomStatusCard(emsProvider, isCompact),
         ],
       ),
     );
   }
 
   Widget _buildNavItem({
-    required BuildContext context,
-    required int index,
-    required IconData icon,
-    required String label,
+    required _SidebarItemData item,
     required bool isSelected,
+    required bool isCompact,
     required VoidCallback onTap,
   }) {
-    // Styling differs slightly: if index 0 is selected (Dashboard mode in Image 1), dark red.
-    // If index 1 is selected (Split screen in Image 2), soft pink background.
-    final bool isDarkRedSelected = isSelected && index == 0;
-    final bool isSoftPinkSelected = isSelected && index != 0;
-
-    Color bgColor = Colors.transparent;
-    Color textColor = const Color(0xFF4B5563);
-    Color iconColor = const Color(0xFF6B7280);
-
-    if (isDarkRedSelected) {
-      bgColor = const Color(0xFF8B1515);
-      textColor = Colors.white;
-      iconColor = Colors.white;
-    } else if (isSoftPinkSelected) {
-      bgColor = const Color(0xFFFEE2E2);
-      textColor = const Color(0xFF991B1B);
-      iconColor = const Color(0xFF991B1B);
-    }
-
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 6 : 12,
+          vertical: isCompact ? 10 : 11,
+        ),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: isSelected ? AppTheme.softRedBg : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
-          border: isSoftPinkSelected
-              ? Border.all(color: const Color(0xFFFECACA), width: 1)
-              : null,
+          border: Border.all(
+            color: isSelected ? AppTheme.borderRed : Colors.transparent,
+          ),
         ),
-        child: Row(
-          children: [
-            Icon(icon, color: iconColor, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: textColor,
-                  letterSpacing: -0.2,
-                ),
+        child: isCompact
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isSelected ? item.activeIcon : item.icon,
+                    color: isSelected ? AppTheme.primaryRed : AppTheme.textMuted,
+                    size: 21,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.shortLabel,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                      color: isSelected ? AppTheme.primaryRed : AppTheme.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 3.5,
+                    height: isSelected ? 20 : 0,
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryRed,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  SizedBox(width: isSelected ? 9 : 0),
+                  Icon(
+                    isSelected ? item.activeIcon : item.icon,
+                    color: isSelected ? AppTheme.primaryRed : AppTheme.textMuted,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: isSelected ? AppTheme.primaryRed : AppTheme.textSecondary,
+                        letterSpacing: -0.2,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
 
-  void _showCodeBlueDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+  Widget _buildBottomStatusCard(EmsProvider ems, bool isCompact) {
+    if (isCompact) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: AppTheme.wellDecoration(radius: 10),
+        child: const Column(
           children: [
-            Icon(Icons.crisis_alert, color: Color(0xFF8B1515), size: 28),
-            SizedBox(width: 10),
+            Icon(Icons.battery_charging_full_rounded, color: AppTheme.green, size: 18),
+            SizedBox(height: 2),
             Text(
-              'CODE BLUE 신속선언',
+              '98%',
               style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF8B1515),
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.green,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
-        content: const Text(
-          '심정지/호흡정지 등 즉각적인 전문심폐소생술(ACLS) 대응을 위해 지도의사 핫라인 연결 및 수락 병원 외상소생실에 긴급 방송을 송출하시겠습니까?',
-          style: TextStyle(fontSize: 14, height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8B1515),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: Color(0xFF8B1515),
-                  content: Text('CODE BLUE 선언 완료: 병원 응급소생팀 즉시 호출 전송됨'),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: AppTheme.wellDecoration(radius: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ems.isSseConnected ? AppTheme.green : AppTheme.amber,
                 ),
-              );
-            },
-            child: const Text('선언 발령', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  ems.isSseConnected ? '관제 SSE 연결됨' : '관제 SSE 대기',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(height: 1, color: AppTheme.cardBorder),
+          const SizedBox(height: 8),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '단말기 전원',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              Row(
+                children: [
+                  Icon(Icons.battery_charging_full_rounded, color: AppTheme.green, size: 15),
+                  SizedBox(width: 3),
+                  Text(
+                    '98%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.green,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+class _SidebarItemData {
+  final int index;
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+  final String shortLabel;
+
+  const _SidebarItemData({
+    required this.index,
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+    required this.shortLabel,
+  });
 }

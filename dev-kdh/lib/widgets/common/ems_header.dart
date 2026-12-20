@@ -10,137 +10,175 @@ class EmsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ems = context.watch<EmsProvider>();
+    final width = MediaQuery.sizeOf(context).width;
+    final bool isCompact = width < 1180;
+    final bool hideSubtitle = width < 1360;
+
     return Container(
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         border: Border(
           bottom: BorderSide(color: AppTheme.cardBorder, width: 1),
         ),
       ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 119 TACTICAL EMS Logo & Unit Info
-            _buildUnitIdentity(),
-            const SizedBox(width: 16),
+      child: Row(
+        children: [
+          // 1. Unit Identity
+          _buildUnitIdentity(hideSubtitle),
+          const SizedBox(width: 16),
 
-            // Code Red Emergency Status Badge
-            _buildCodeRedBadge(),
+          // 2. Live Mission Status Badge
+          _buildStatusPill(ems.isTransferActive),
 
-            const SizedBox(width: 32),
+          const SizedBox(width: 12),
 
-            // Telemetry Pills: 5G, RTK GPS, PTT Hotline, Profile
-            _buildTelemetryPills(context),
-          ],
-        ),
+          // 3. Right Telemetry & Profile Cluster
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!isCompact) ...[
+                      _buildTelemetryChip(
+                        icon: Icons.wifi_tethering_rounded,
+                        accentColor: AppTheme.primaryRed,
+                        label: '5G 망',
+                        value: '4ms',
+                      ),
+                      const SizedBox(width: 8),
+                      _buildTelemetryChip(
+                        icon: Icons.satellite_alt_rounded,
+                        accentColor: AppTheme.cyan,
+                        label: 'RTK GPS',
+                        value: '0.02m',
+                      ),
+                      const SizedBox(width: 8),
+                      _buildPttActionButton(context),
+                      const SizedBox(width: 12),
+                      Container(width: 1, height: 28, color: AppTheme.cardBorder),
+                      const SizedBox(width: 12),
+                    ],
+
+                    // 4. Paramedic Profile & Logout Trigger
+                    _buildProfileChip(context, ems),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildUnitIdentity() {
+  Widget _buildUnitIdentity(bool isCompact) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // Star of Life Red Circle Icon
         Container(
-          width: 44,
-          height: 44,
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
-            color: AppTheme.primaryRed.withValues(alpha: 0.08),
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.primaryRed.withValues(alpha: 0.3), width: 1.5),
+            color: AppTheme.softRedBg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.borderRed, width: 1.2),
           ),
           child: const Center(
             child: Icon(
-              Icons.emergency,
+              Icons.emergency_rounded,
               color: AppTheme.primaryRed,
-              size: 26,
+              size: 22,
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 11),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
                   '119 TACTICAL EMS',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF1F2937),
-                    letterSpacing: -0.2,
+                    color: AppTheme.textPrimary,
+                    letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 7),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: AppTheme.primaryRed,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(5),
                   ),
                   child: const Text(
                     'AMB-704',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
-                      letterSpacing: 0.5,
+                      letterSpacing: 0.4,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 2),
-            const Text(
-              '종로 704호 특수구급대 | JONGNO ADVANCED LIFE SUPPORT',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF6B7280),
+            if (!isCompact) ...[
+              const SizedBox(height: 1),
+              const Text(
+                '종로 704호 특수구급대 · 응급환자 이송 관제 단말',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.textMuted,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ],
     );
   }
 
-  Widget _buildCodeRedBadge() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+  Widget _buildStatusPill(bool isTransferActive) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF991B1B),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF991B1B).withValues(alpha: 0.25),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        color: isTransferActive ? AppTheme.crimson : AppTheme.surfaceWell,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isTransferActive ? AppTheme.darkRed : AppTheme.cardBorder,
+        ),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.crisis_alert,
-            color: Colors.white,
-            size: 16,
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isTransferActive ? const Color(0xFFFCA5A5) : AppTheme.green,
+            ),
           ),
-          SizedBox(width: 8),
+          const SizedBox(width: 7),
           Text(
-            '긴급 출동 및 이송 중 (CODE RED)',
+            isTransferActive ? '긴급 출동 및 이송 중 · CODE RED' : '출동 대기 · 관제 연동 정상',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11.5,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: isTransferActive ? Colors.white : AppTheme.textPrimary,
               letterSpacing: -0.2,
             ),
           ),
@@ -149,116 +187,130 @@ class EmsHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildTelemetryPills(BuildContext context) {
-    return Row(
-      children: [
-        // 5G Tactical
-        _buildPillItem(
-          icon: Icons.wifi_tethering,
-          iconColor: const Color(0xFF991B1B),
-          labelTop: '5G TACTICAL',
-          labelBottom: '4ms ONLINE',
-          bottomColor: const Color(0xFF991B1B),
-        ),
-        const SizedBox(width: 12),
-
-        // RTK GPS
-        _buildPillItem(
-          icon: Icons.satellite_alt,
-          iconColor: const Color(0xFF0284C7),
-          labelTop: 'RTK GPS',
-          labelBottom: 'LOCKED (0.02m)',
-          bottomColor: const Color(0xFF0284C7),
-        ),
-        const SizedBox(width: 12),
-
-        // PTT Hotline
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.headset_mic_outlined, color: AppTheme.primaryRed, size: 18),
-              SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'EMERGENCY DIRECT PTT',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF9CA3AF),
-                    ),
-                  ),
-                  Text(
-                    '지도의사 직통 연결',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1F2937),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 14),
-
-        // Officer Profile with Logout Action
-        InkWell(
-          onTap: () => _showLogoutDialog(context),
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFB),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
+  Widget _buildTelemetryChip({
+    required IconData icon,
+    required Color accentColor,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: AppTheme.wellDecoration(radius: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: accentColor, size: 15),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textMuted,
             ),
-            child: Row(
+          ),
+          const SizedBox(width: 5),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: accentColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPttActionButton(BuildContext context) {
+    return InkWell(
+      onTap: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('지도의사 직통 PTT 음성 채널이 연결되었습니다.'),
+            backgroundColor: AppTheme.primaryRed,
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppTheme.softRedBg,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.borderRed),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.headset_mic_rounded, color: AppTheme.primaryRed, size: 15),
+            SizedBox(width: 6),
+            Text(
+              '지도의사 PTT',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primaryRed,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileChip(BuildContext context, EmsProvider ems) {
+    return InkWell(
+      onTap: () => _showLogoutDialog(context),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: AppTheme.wellDecoration(radius: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      context.watch<EmsProvider>().userId,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1F2937),
-                      ),
-                    ),
-                    Text(
-                      context.watch<EmsProvider>().userRole == 'ems'
-                          ? '1급 응급구조사 (EMT-P)'
-                          : '계정 역할: ${context.watch<EmsProvider>().userRole.toUpperCase()}',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF6B7280),
-                      ),
-                    ),
-                  ],
+                Text(
+                  ems.userId,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textPrimary,
+                  ),
                 ),
-                const SizedBox(width: 10),
-                const CircleAvatar(
-                  radius: 16,
-                  backgroundColor: Color(0xFFFEE2E2),
-                  child: Icon(Icons.person, color: AppTheme.primaryRed, size: 18),
+                Text(
+                  ems.userRole == 'ems'
+                      ? '1급 응급구조사 (EMT-P)'
+                      : '계정 역할: ${ems.userRole.toUpperCase()}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: AppTheme.textMuted,
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(width: 9),
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: AppTheme.softRedPill,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppTheme.borderRed),
+              ),
+              child: const Icon(Icons.person_rounded, color: AppTheme.primaryRed, size: 17),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -271,7 +323,7 @@ class EmsHeader extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.logout, color: AppTheme.primaryRed, size: 22),
+            Icon(Icons.logout_rounded, color: AppTheme.primaryRed, size: 22),
             SizedBox(width: 8),
             Text(
               '대원 로그아웃',
@@ -281,7 +333,7 @@ class EmsHeader extends StatelessWidget {
         ),
         content: Text(
           '${ems.userId} 계정에서 로그아웃하시겠습니까?',
-          style: const TextStyle(fontSize: 14),
+          style: const TextStyle(fontSize: 14, color: AppTheme.textSecondary),
         ),
         actions: [
           TextButton(
@@ -292,16 +344,20 @@ class EmsHeader extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const AccountRequestScreen()),
               );
             },
-            child: const Text('권한 신청', style: TextStyle(color: AppTheme.primaryRed, fontWeight: FontWeight.bold)),
+            child: const Text(
+              '권한 신청',
+              style: TextStyle(color: AppTheme.primaryRed, fontWeight: FontWeight.w700),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: const Text('취소', style: TextStyle(color: AppTheme.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryRed,
               foregroundColor: Colors.white,
+              elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () {
@@ -313,51 +369,6 @@ class EmsHeader extends StatelessWidget {
               );
             },
             child: const Text('로그아웃', style: TextStyle(fontWeight: FontWeight.w800)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPillItem({
-    required IconData icon,
-    required Color iconColor,
-    required String labelTop,
-    required String labelBottom,
-    required Color bottomColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: iconColor, size: 18),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                labelTop,
-                style: const TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF9CA3AF),
-                ),
-              ),
-              Text(
-                labelBottom,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: bottomColor,
-                ),
-              ),
-            ],
           ),
         ],
       ),

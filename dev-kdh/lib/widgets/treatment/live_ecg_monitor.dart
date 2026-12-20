@@ -32,90 +32,75 @@ class _LiveEcgMonitorState extends State<LiveEcgMonitor>
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      decoration: AppTheme.panelDecoration(radius: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                const Icon(Icons.favorite_outline, color: Color(0xFF991B1B), size: 16),
-                const SizedBox(width: 6),
-                const Text(
-                  '실시간 심전도 모니터 (Lead II - 25mm/s, 10mm/mV)',
+          Row(
+            children: [
+              const Icon(Icons.favorite_outline_rounded, color: AppTheme.crimson, size: 16),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  '실시간 심전도 모니터 (Lead II · 25mm/s, 10mm/mV)',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1F2937),
+                    color: AppTheme.textPrimary,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    'ST-Elevation (+2.1mm)',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF991B1B),
-                    ),
-                  ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: AppTheme.softRedPill,
+                  borderRadius: BorderRadius.circular(5),
                 ),
-                const SizedBox(width: 6),
-                const Text(
-                  'LP-15 자동 송신 중',
+                child: const Text(
+                  'ST-Elevation (+2.1mm)',
                   style: TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF6B7280),
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.crimson,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(width: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.circle, color: Color(0xFF059669), size: 6),
-                      SizedBox(width: 4),
-                      Text(
-                        '심실조기수축(PVC) 감지안됨',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF059669),
-                        ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppTheme.lightGreen,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.circle, color: AppTheme.green, size: 6),
+                    SizedBox(width: 4),
+                    Text(
+                      'PVC 감지 안됨',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.green,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
-
-          // ECG Animated Canvas
           Container(
-            height: 80,
+            height: 84,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF9F9), // Subtle pink medical paper grid
+              color: AppTheme.ecgPaper,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFFE4E6)),
+              border: Border.all(color: AppTheme.ecgGrid),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
@@ -124,7 +109,7 @@ class _LiveEcgMonitorState extends State<LiveEcgMonitor>
                 builder: (context, child) {
                   return CustomPaint(
                     painter: _EcgWavePainter(progress: _animController.value),
-                    size: const Size(double.infinity, 80),
+                    size: const Size(double.infinity, 84),
                   );
                 },
               ),
@@ -143,12 +128,11 @@ class _EcgWavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 1. Draw subtle clinical grid
     final gridPaint = Paint()
-      ..color = const Color(0xFFFFD1D5)
-      ..strokeWidth = 0.5;
+      ..color = AppTheme.ecgGrid
+      ..strokeWidth = 0.6;
 
-    const gridSpacing = 10.0;
+    const gridSpacing = 12.0;
     for (double x = 0; x < size.width; x += gridSpacing) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
     }
@@ -156,17 +140,15 @@ class _EcgWavePainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    // 2. Draw ST-Elevation ECG waveform
     final ecgPaint = Paint()
-      ..color = const Color(0xFF8B1515)
+      ..color = AppTheme.ecgRed
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
     final path = Path();
     final baselineY = size.height * 0.58;
-    const waveLength = 140.0; // Length of one heartbeat cycle in pixels
-
+    const waveLength = 140.0;
     final offset = progress * waveLength;
 
     bool firstPoint = true;
@@ -186,24 +168,18 @@ class _EcgWavePainter extends CustomPainter {
   }
 
   double _getEcgSample(double t, double waveLength, double base) {
-    // Normalize t to 0..1 within heartbeat cycle
     final norm = t / waveLength;
 
     if (norm < 0.15) {
-      // Flat baseline before P
       return base;
     } else if (norm < 0.22) {
-      // P wave (slight bump)
       final pNorm = (norm - 0.15) / 0.07;
       return base - sin(pNorm * pi) * 6.0;
     } else if (norm < 0.28) {
-      // PR interval flat
       return base;
     } else if (norm < 0.31) {
-      // Q dip
       return base + 5.0;
     } else if (norm < 0.36) {
-      // R peak (tall spike)
       final rNorm = (norm - 0.31) / 0.05;
       if (rNorm < 0.5) {
         return base + 5.0 - (rNorm * 2) * 44.0;
@@ -211,15 +187,12 @@ class _EcgWavePainter extends CustomPainter {
         return (base - 39.0) + ((rNorm - 0.5) * 2) * 50.0;
       }
     } else if (norm < 0.40) {
-      // S wave dip
       return base + 11.0;
     } else if (norm < 0.58) {
-      // ST-Elevation (+2.1mm): instead of returning to baseline, stays elevated!
       final stNorm = (norm - 0.40) / 0.18;
-      final stElevatedBase = base - 7.5; // elevated ST segment
-      return stElevatedBase - sin(stNorm * pi) * 8.0; // T wave merged with ST elevation
+      final stElevatedBase = base - 7.5;
+      return stElevatedBase - sin(stNorm * pi) * 8.0;
     } else {
-      // Return to baseline
       return base;
     }
   }

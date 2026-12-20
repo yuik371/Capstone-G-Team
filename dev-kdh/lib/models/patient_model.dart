@@ -62,6 +62,7 @@ class PatientModel {
   });
 
   PatientModel copyWith({
+    String? id,
     String? name,
     int? age,
     String? gender,
@@ -79,7 +80,7 @@ class PatientModel {
     List<ClinicalPhotoItem>? clinicalPhotos,
   }) {
     return PatientModel(
-      id: id,
+      id: id ?? this.id,
       name: name ?? this.name,
       age: age ?? this.age,
       gender: gender ?? this.gender,

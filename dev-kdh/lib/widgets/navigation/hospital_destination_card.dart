@@ -12,73 +12,66 @@ class HospitalDestinationCard extends StatelessWidget {
     final hospital = ems.selectedHospital;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: AppTheme.panelDecoration(radius: 12),
       child: Row(
         children: [
-          // Hospital Icon in Red Container
           Container(
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFFEE2E2),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              color: AppTheme.softRedBg,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: AppTheme.borderRed),
             ),
-            child: const Center(
-              child: Icon(Icons.add, color: Color(0xFF991B1B), size: 24),
-            ),
+            child: const Icon(Icons.local_hospital_rounded, color: AppTheme.primaryRed, size: 21),
           ),
           const SizedBox(width: 12),
 
-          // Title & Doctor info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
+                  spacing: 7,
                   runSpacing: 4,
                   children: [
                     Text(
                       hospital.name,
                       style: const TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF111827),
+                        color: AppTheme.textPrimary,
                         letterSpacing: -0.2,
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: const Color(0xFFA7F3D0)),
+                        color: AppTheme.lightGreen,
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: AppTheme.borderGreen),
                       ),
                       child: const Text(
-                        '수용확정 (CONFIRMED)',
+                        '수용 확정',
                         style: TextStyle(
-                          fontSize: 9,
+                          fontSize: 10,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF059669),
+                          color: AppTheme.green,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
-                  '응급의료센터 대기 중 · 직통 핫라인 (${hospital.phone})',
+                  '응급의료센터 대기 중 · 직통 핫라인 ${hospital.phone}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w500,
-                    color: Color(0xFF6B7280),
+                    color: AppTheme.textMuted,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -87,32 +80,27 @@ class HospitalDestinationCard extends StatelessWidget {
             ),
           ),
 
-          // Action Button: 외상팀 PTT
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8B1515),
+              backgroundColor: AppTheme.primaryRed,
               foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
               elevation: 0,
             ),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('${hospital.name} 응급의료팀 PTT 음성 통화 연결됨'),
-                  backgroundColor: const Color(0xFF8B1515),
+                  backgroundColor: AppTheme.primaryRed,
+                  behavior: SnackBarBehavior.floating,
                 ),
               );
             },
-            icon: const Icon(Icons.headset_mic, size: 16),
+            icon: const Icon(Icons.headset_mic_rounded, size: 16),
             label: const Text(
               '외상팀 PTT',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
             ),
           ),
         ],

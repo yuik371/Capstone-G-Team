@@ -115,19 +115,17 @@ class EmergencyMapView extends StatelessWidget {
               top: 12,
               left: 14,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.95),
+                  color: AppTheme.surface.withValues(alpha: 0.96),
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [
-                    BoxShadow(color: Colors.black12, blurRadius: 4),
-                  ],
+                  border: Border.all(color: AppTheme.cardBorder),
                 ),
                 child: Row(
                   children: [
                     Icon(
-                      isNavActive ? Icons.route : Icons.map_outlined,
-                      color: const Color(0xFF991B1B),
+                      isNavActive ? Icons.route_rounded : Icons.map_outlined,
+                      color: AppTheme.primaryRed,
                       size: 14,
                     ),
                     const SizedBox(width: 6),
@@ -136,9 +134,10 @@ class EmergencyMapView extends StatelessWidget {
                           ? '${selectedHosp.name} 최단 이송 경로 안내 중 (${selectedHosp.distance})'
                           : '추천 병원 3곳 위치 표시 중 (안내 시작 버튼을 누르면 네비 가동)',
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1F2937),
+                        color: AppTheme.textPrimary,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -274,16 +273,13 @@ class EmergencyMapView extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.98),
+        color: AppTheme.surface.withValues(alpha: 0.97),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 3)),
-        ],
+        border: Border.all(color: AppTheme.cardBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, color: Color(0xFF991B1B), size: 20),
+          const Icon(Icons.info_outline_rounded, color: AppTheme.primaryRed, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -292,13 +288,17 @@ class EmergencyMapView extends StatelessWidget {
               children: [
                 Text(
                   '선택된 목적지: ${selectedHosp.name}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF111827)),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
                   '거리 ${selectedHosp.distance} · 예상 ETA ${selectedHosp.eta} (사이드바에서 병원 선택 가능)',
-                  style: const TextStyle(fontSize: 10, color: Color(0xFF6B7280)),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppTheme.textMuted,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),
@@ -306,16 +306,17 @@ class EmergencyMapView extends StatelessWidget {
           const SizedBox(width: 10),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF991B1B),
+              backgroundColor: AppTheme.primaryRed,
               foregroundColor: Colors.white,
+              elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () => ems.startNavigation(),
-            icon: const Icon(Icons.navigation, size: 16),
+            icon: const Icon(Icons.navigation_rounded, size: 16),
             label: const Text(
               '네비 안내 시작',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
             ),
           ),
         ],

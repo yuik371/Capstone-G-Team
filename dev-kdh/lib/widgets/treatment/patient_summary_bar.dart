@@ -12,130 +12,146 @@ class PatientSummaryBar extends StatelessWidget {
     final patient = ems.patient;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          children: [
-            // PRE-KTAS LEVEL 1 Badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF8B1515),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.crisis_alert, color: Colors.white, size: 14),
-                  const SizedBox(width: 6),
-                  Text(
-                    patient.ktasLevel,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: AppTheme.panelDecoration(radius: 12),
+      child: Row(
+        children: [
+          // 1. KTAS Severity Pill
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryRed,
+              borderRadius: BorderRadius.circular(8),
             ),
-            const SizedBox(width: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.crisis_alert_rounded, color: Colors.white, size: 14),
+                const SizedBox(width: 6),
+                Text(
+                  patient.ktasLevel,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
 
-            // Patient Name & ID
-            Container(
+          // 2. Patient Identity
+          Flexible(
+            child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(20),
-              ),
+              decoration: AppTheme.wellDecoration(radius: 8),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    '이송 대상: ',
+                    '이송 대상',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF6B7280),
+                      color: AppTheme.textMuted,
                     ),
                   ),
-                  Text(
-                    '${patient.name} (${patient.gender}, ${patient.age}세)',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF1F2937),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      '${patient.name} (${patient.gender}, ${patient.age}세)',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                        color: AppTheme.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'ID: ${patient.id}',
+                    patient.id,
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF9CA3AF),
+                      color: AppTheme.textLight,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 24),
+          ),
+          const SizedBox(width: 10),
 
-            // Hospital Acceptance Confirmation Pill
-            Container(
+          // 3. Confirmed Acceptance Hospital Bay
+          Flexible(
+            child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
+                color: AppTheme.lightGreen,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.borderGreen),
               ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.circle, color: Color(0xFF059669), size: 8),
+                  const Icon(Icons.circle, color: AppTheme.green, size: 7),
                   const SizedBox(width: 6),
-                  Text(
-                    '${patient.acceptanceHospital} ${patient.acceptanceBed}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF065F46),
+                  Flexible(
+                    child: Text(
+                      '${patient.acceptanceHospital} · ${patient.acceptanceBed}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF065F46),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
+          ),
+          const SizedBox(width: 10),
 
-            // Golden Time Countdown
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFFECACA)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.timer_outlined, color: Color(0xFF991B1B), size: 14),
-                  const SizedBox(width: 6),
-                  Text(
-                    '골든타임 카운트 ${ems.formattedGoldenTime}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF991B1B),
-                    ),
-                  ),
-                ],
-              ),
+          // 4. Golden Time Countdown
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppTheme.softRedBg,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppTheme.borderRed),
             ),
-          ],
-        ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.timer_outlined, color: AppTheme.crimson, size: 15),
+                const SizedBox(width: 6),
+                const Text(
+                  '골든타임 ',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.crimson,
+                  ),
+                ),
+                Text(
+                  ems.formattedGoldenTime,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w900,
+                    color: AppTheme.crimson,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

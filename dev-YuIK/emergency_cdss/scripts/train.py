@@ -31,6 +31,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 
 from emergency_cdss.burn_severity_service import STAGE_CLASSES, _make_model
+from emergency_cdss.scripts.prepare_external_burn_manifest import prepare_manifest
 
 EXTERNAL_BURN_CLASSES = ("first_degree", "second_degree", "third_degree")
 
@@ -349,7 +350,21 @@ def main() -> None:
         default="aihub_5stage",
         help="Keep external 3-class burn labels separate from the AI-Hub stage standard.",
     )
-    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        help="Existing manifest CSV. Alternatively provide --annotations and --data-root.",
+    )
+    parser.add_argument(
+        "--annotations",
+        type=Path,
+        help="Labeled classes CSV/TSV; used with --data-root to build a manifest automatically.",
+    )
+    parser.add_argument(
+        "--data-root",
+        type=Path,
+        help="Dataset root containing train, val/valid, and test folders.",
+    )
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--folds", type=int, default=5)
     parser.add_argument("--epochs", type=int, default=10)
@@ -362,9 +377,27 @@ def main() -> None:
     args = parser.parse_args()
     if args.folds < 2 or args.epochs < 1 or args.batch_size < 1 or args.num_workers < 0:
         raise SystemExit("folds must be >=2; epochs/batch-size positive; workers non-negative")
+    if args.manifest and (args.annotations or args.data_root):
+        raise SystemExit("Use --manifest OR --annotations with --data-root, not both")
+    if not args.manifest and not (args.annotations and args.data_root):
+        raise SystemExit(
+            "Provide --manifest, or provide both --annotations and --data-root"
+        )
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
+
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    if not args.manifest:
+        args.manifest = args.output_dir / "generated_burn_manifest.csv"
+        manifest_counts = prepare_manifest(
+            args.annotations,
+            None,
+            args.manifest,
+            data_root=args.data_root,
+        )
+        print("Generated training manifest:")
+        print(json.dumps(manifest_counts, ensure_ascii=False, indent=2))
 
     rows, class_names, has_fixed_splits = read_manifest(args.manifest, args.task)
     labels = np.asarray([int(row["label"]) for row in rows])
@@ -454,7 +487,6 @@ def main() -> None:
             for train_indices, valid_indices in splits
         ]
 
-    args.output_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     results = []
     for fold, (train_indices, valid_indices, test_indices) in enumerate(

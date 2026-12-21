@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, IPvAnyAddress
 
 
 class RegisterRequest(BaseModel):
@@ -30,7 +30,11 @@ class AccountRequestCreate(BaseModel):
 
     account_type: Literal["hospital", "amb"] = "hospital"
     account_name: str = Field(min_length=1, max_length=100)
+    hpid: str = None
     applicant_name: str = Field(min_length=1, max_length=80)
     position: str = Field(min_length=1, max_length=80)
     phone: str = Field(min_length=8, max_length=20)
     reason: str = Field(min_length=1, max_length=1000)
+
+class AllowedIPRequest(BaseModel):
+    ip: IPvAnyAddress

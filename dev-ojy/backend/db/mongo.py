@@ -21,5 +21,7 @@ patients_collection = db["patients"]
 amb_collection = db["amb"]
 account_request_collection = db["account_request"]
 emergency_request_collection = db["emergency_request"]
-
-
+hospital_all_collection = db["hospital_all"]
+traffic_info_collection = db["traffic_info"]
+link_edge_map_collection = db["link_edge_map"] 
+incident_info_collection = db["incident_info"]

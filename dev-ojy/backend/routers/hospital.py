@@ -1,11 +1,14 @@
 from fastapi import FastAPI, Depends, HTTPException,APIRouter
 from routers.auth import get_current_user
-from db.mongo import hospitals_collection, patients_collection, amb_collection
-from bson import ObjectId
+from db.mongo import hospitals_collection
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from models.patient import RequestDecision
+from models.hospital import HospitalStatusUpdate
+
+from services.hospital_service import get_hospital_info, get_patient_requests, get_accepted_patients, get_requests_list, get_hospital_map, execute_decision_request, update_hospital_er_or, get_er_info, get_equipment_info, get_stats_info, get_amb_location
+from services.sse_service import execute_hospital_sse
 
 router = APIRouter()
 
@@ -26,98 +29,62 @@ async def get_current_hospital(user=Depends(get_current_user),):
 
     return hospital
 
+
+
+#hospital sse
+@router.get("/sse", summary="sse 접속유지")
+async def hospital_sse(hospital = Depends(get_current_hospital)):
+    return await execute_hospital_sse(hospital)
+    
+
 #병원 정보 top
-@router.get("/topstatus")
-async def top_status_hospital(hospital=Depends(get_current_hospital),):
-    return {
-        "hospitalid": hospital["hospitalid"],
-        "name": hospital["name"],
-        "er_status": hospital.get("er_status"),
-        "or_status": hospital.get("or_status")
-    }
+@router.get("/info", summary="병원 기본 정보")
+async def hospital_info(hospital=Depends(get_current_hospital)):
+    return await get_hospital_info(hospital)
+
+#병원 er 정보
+@router.get("/info/er")
+async def hospital_er_info(hospital=Depends(get_current_hospital)):
+    return await get_er_info(hospital)
 
 #환자 수용 요청 
-@router.get("/requests")
-async def get_patients_request(hospital=Depends(get_current_hospital)):
-    hospitalid = hospital["hospitalid"]
-
-    cursor = patients_collection.find({
-        "hospitalid": hospitalid,
-        "request_status": "None",
-    }).sort([
-        ("serverity",1),
-        ("created_at",-1)
-    ])
-
-    requests = await cursor.to_list(length=100)
-
-    for item in requests:
-        item["id"] = str(item.pop("_id"))
-
-    return requests
+@router.get("/requests", summary="요청 환자 list 반환")
+async def patient_requests(hospital=Depends(get_current_hospital)):
+    return await get_patient_requests(hospital)
 
 #환자 요청 수락|거절
-@router.patch("/requsts/{requestsid}/decision")
-async def decide_reqeust(
-    requestid: str,
-    body: RequestDecision,
-    hospital=Depends(get_current_user),
-):
-    
-    mongoid = ObjectId(requestid)
-
-    result = await patients_collection.update_one({
-
-    
-        "_id": mongoid,
-        "hospitalid": hospital["hospitalid"],
-        "request_status" : "None",
-    },
-    {
-        "$set": {
-            "requests_status": body.decision,
-            "handled_at": datetime.now(timezone.utc),
-        }
-    }
-    )
-
-    return {
-        "message": "요청 처리",
-        "reqeustid": requestid,
-        "request_status": body.decision
-    }
-
+@router.patch("/requests/{patientid}/decision", summary="요청 환자 수락|거절")
+async def decision_reqeust(patientid: str, body: RequestDecision, hospital=Depends(get_current_hospital)):
+    return await execute_decision_request(patientid, body, hospital)
     
 #수락 환자 리스트
-@router.get("/accepted")
-async def get_accepted_patients(hospital=Depends(get_current_hospital)):
-    cursor = patients_collection.find({
-        "hospitalid": hospital["hospitalid"],
-        "request_status": "accepted",
-    }).sort('handled_at',-1)
-
-    patients = await cursor.to_list(length=100)
-
-    for patient in patients:
-        patients["id"] = str(patient.pop("_id"))
-
-    return patients
+@router.get("/accepted", summary="수락된 환자 리스트")
+async def accepted_patients(hospital=Depends(get_current_hospital)):
+    return await get_accepted_patients(hospital)
 
 #최근 요청 리스트
-@router.get("/requestlist")
-async def get_reqeustlist(hospital = Depends(get_current_hospital)):
-    cursor = patients_collection.find({
-        "hospitalid": hospital["hospitalid"],
-        "request_status": {"$in": ["accepted", "rejected"]},
-    }).sort("handled_at",-1)
+@router.get("/requests/list", summary="최근 환자 리스트 반환")
+async def reqeusts_list(hospital = Depends(get_current_hospital)):
+    return await get_requests_list(hospital)
 
-    history = await cursor.to_list(length=50)
+#병원 location 반환 
+@router.get("/map",summary="병원 위치 조회(kakaomap)")
+async def hospital_map(hospital = Depends(get_current_hospital)):
+    return await get_hospital_map(hospital)
 
-    for item in history:
-        item["id"] = str(item.pop("_id"))
+#병원 응급실 상황 변경
+@router.patch("/status", summary="병원 응급실,수술실 상황 변경")
+async def hospital_er_or(body: HospitalStatusUpdate, hospital=Depends(get_current_hospital)):
+    return await update_hospital_er_or(body,hospital)
 
-    return history
+@router.get("/info/equipment", summary="병원별 장비 현황 조회")
+async def equipment_info(hospital=Depends(get_current_hospital)):
+    return await get_equipment_info(hospital)
 
-#구급차 위치 조회
+@router.get("/info/stats")
+async def stats_info(hospital=Depends(get_current_hospital)):
+    return await get_stats_info(hospital)
 
-#지도
+@router.get("/ambs")
+async def amb_location(hospital=Depends(get_current_hospital)):
+    return await get_amb_location(hospital)

@@ -4,14 +4,10 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="edae9e5e-3896-4aa0-8ed7-f2f17d350a59" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/dev-YuIK/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/dev-YuIK/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dev-kdh/android/gradle/wrapper/gradle-wrapper.properties" beforeDir="false" afterPath="$PROJECT_DIR$/dev-kdh/android/gradle/wrapper/gradle-wrapper.properties" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dev-kdh/android/settings.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/dev-kdh/android/settings.gradle.kts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dev-kdh/pubspec.lock" beforeDir="false" afterPath="$PROJECT_DIR$/dev-kdh/pubspec.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dev-kdh/windows/flutter/generated_plugin_registrant.cc" beforeDir="false" afterPath="$PROJECT_DIR$/dev-kdh/windows/flutter/generated_plugin_registrant.cc" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dev-kdh/windows/flutter/generated_plugin_registrant.h" beforeDir="false" afterPath="$PROJECT_DIR$/dev-kdh/windows/flutter/generated_plugin_registrant.h" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dev-kdh/windows/flutter/generated_plugins.cmake" beforeDir="false" afterPath="$PROJECT_DIR$/dev-kdh/windows/flutter/generated_plugins.cmake" afterDir="false" />
+    <list default="true" id="edae9e5e-3896-4aa0-8ed7-f2f17d350a59" name="Changes" comment="구축 가이드라인 설게서 커밋">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dev-YuIK/emergency_cdss/BURN_SEVERITY_V5.md" beforeDir="false" afterPath="$PROJECT_DIR$/dev-YuIK/emergency_cdss/BURN_SEVERITY_V5.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dev-YuIK/emergency_cdss/scripts/evaluate_wound.py" beforeDir="false" afterPath="$PROJECT_DIR$/dev-YuIK/emergency_cdss/scripts/evaluate_wound.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -19,27 +15,44 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="main" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;yuik371&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/yuik371/Capstone-G-Team.git&quot;,
+    &quot;accountId&quot;: &quot;7867172d-175d-4a7e-bb26-9928e78b3cb6&quot;
+  }
+}</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
       <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.0" />
-      <entry key="S60" value="1.0" />
-      <entry key="M2" value="1.0" />
-      <entry key="M5" value="1.0" />
-      <entry key="M10" value="1.0" />
-      <entry key="M15" value="1.0" />
-      <entry key="M30" value="1.0" />
-      <entry key="H1" value="1.0" />
-      <entry key="H2" value="1.0" />
-      <entry key="H4" value="1.0" />
-      <entry key="D1" value="1.0" />
-      <entry key="W1" value="1.0" />
+      <entry key="MS500" value="1.0002025194615014" />
+      <entry key="S2" value="1.144283411936802" />
+      <entry key="S5" value="1.7737523761687974" />
+      <entry key="S10" value="2.4861287788272" />
+      <entry key="S30" value="3.361153207066976" />
+      <entry key="S60" value="3.6597649945469923" />
+      <entry key="M2" value="3.824315399162643" />
+      <entry key="M5" value="3.9283404076731325" />
+      <entry key="M10" value="3.9639349744782297" />
+      <entry key="M15" value="3.9759040552300746" />
+      <entry key="M30" value="3.9879256496202427" />
+      <entry key="H1" value="3.9939562151196144" />
+      <entry key="H2" value="3.9969764532342698" />
+      <entry key="H4" value="3.9984878127976398" />
+      <entry key="D1" value="3.9997479113044547" />
+      <entry key="W1" value="3.9999639859208997" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -61,29 +74,29 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.3560125488992679" />
-      <entry key="MS500" value="0.8133791981321259" />
-      <entry key="S2" value="0.9496711948786536" />
-      <entry key="S5" value="0.9795560834822415" />
-      <entry key="S10" value="0.9897252565647912" />
-      <entry key="S30" value="0.9965632880629812" />
-      <entry key="S60" value="0.9982801651154756" />
-      <entry key="M2" value="0.9991397125104554" />
-      <entry key="M5" value="0.9996557961520632" />
-      <entry key="M10" value="0.9998278832639462" />
-      <entry key="M15" value="0.9998852522174712" />
-      <entry key="M30" value="0.9999426244627594" />
-      <entry key="H1" value="0.9999713118198739" />
-      <entry key="H2" value="0.999985655807059" />
-      <entry key="H4" value="0.9999928278778099" />
-      <entry key="D1" value="0.9999988046427295" />
-      <entry key="W1" value="0.9999998292345882" />
+      <entry key="MS100" value="0.8766057213160351" />
+      <entry key="MS500" value="0.9741852754560755" />
+      <entry key="S2" value="1.1334301142155727" />
+      <entry key="S5" value="1.760788367061776" />
+      <entry key="S10" value="2.4744364093978253" />
+      <entry key="S30" value="3.355061773219699" />
+      <entry key="S60" value="3.6563403348812487" />
+      <entry key="M2" value="3.822498282658687" />
+      <entry key="M5" value="3.927587013249774" />
+      <entry key="M10" value="3.963553731029205" />
+      <entry key="M15" value="3.975648873463374" />
+      <entry key="M30" value="3.987797546687036" />
+      <entry key="H1" value="3.9938920352045573" />
+      <entry key="H2" value="3.996944331109979" />
+      <entry key="H4" value="3.998471743686963" />
+      <entry key="D1" value="3.9997452320009104" />
+      <entry key="W1" value="3.999963603135853" />
     </decayedShown>
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "customColor": "",
-  "associatedIndex": 7
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 7
+}</component>
   <component name="ProjectId" id="3MXOQRwE4yeY8vv4cl8D6hS5c9m" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -94,12 +107,18 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
-    "git.auto.fetch.suggestion.counter": "2",
+    "git-widget-placeholder": "feat/burn-severity-v5",
+    "git.auto.fetch.suggestion.counter": "3",
+    "last_opened_file_path": "C:/Users/geome/OneDrive/바탕 화면/Capstone-G-Team/dev-YuIK",
     "nodejs_package_manager_path": "npm",
     "python.packages.toolwindow.project.migrated.to.right.top.v2": "true"
   }
 }]]></component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\geome\OneDrive\바탕 화면\Capstone-G-Team\dev-YuIK" />
+    </key>
+  </component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -114,8 +133,17 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1795493443238</updated>
-      <workItem from="1795493445774" duration="668000" />
+      <workItem from="1795493445774" duration="12795000" />
     </task>
+    <task id="LOCAL-00001" summary="구축 가이드라인 설게서 커밋">
+      <option name="closed" value="true" />
+      <created>1797659199023</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1797659199024</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -126,10 +154,26 @@
       <map>
         <entry key="MAIN">
           <value>
-            <State />
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="origin/feat/burn-severity-v5" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+            </State>
           </value>
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="구축 가이드라인 설게서 커밋" />
+    <option name="LAST_COMMIT_MESSAGE" value="구축 가이드라인 설게서 커밋" />
   </component>
 </project>

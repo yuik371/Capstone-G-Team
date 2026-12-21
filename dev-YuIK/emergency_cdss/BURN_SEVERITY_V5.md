@@ -20,10 +20,11 @@
 `dev-YuIK` 디렉터리를 Python 경로에 포함하고 `emergency_cdss/requirements.txt`를 설치합니다. AI-Hub 5단계 manifest는 `path,stage`를 포함하며, 환자/케이스 식별자를 안전한 로컬 환경에서 쓸 수 있을 때 `patient_id` 또는 `group_id` 열을 추가합니다. 외부 데이터가 1도/2도(통합)/3도만 제공한다면 아래 3-class 실험 경로를 사용합니다. 두 과제의 체크포인트와 라벨 의미는 서로 바꿔 쓸 수 없습니다.
 
 ```bash
-python -m emergency_cdss.scripts.train \
-  --manifest /approved/local/path/burn_manifest.csv \
-  --output-dir /approved/local/path/burn_v5 \
-  --folds 5 --epochs 10
+python -m emergency_cdss.scripts.train `
+  --manifest ".\data\burn_manifest.csv" `
+  --output-dir ".\output\burn_v5" `
+  --folds 5 `
+  --epochs 10
 ```
 
 환자/그룹 열이 manifest 전체에서 제공되면 GroupKFold를 적용하고, 없으면 StratifiedKFold로 분할합니다. 데이터가 적어 각 클래스에 fold 수만큼 표본이 없으면 교차검증은 실행되지 않으므로 표본 수를 확인합니다. 모델 파일은 `BURN_SEVERITY_WEIGHTS` 환경변수로 설정합니다. 백엔드는 AI 모듈을 이 저장소의 `dev-YuIK` 경로에서 읽으며, MongoDB 환경 설정은 기존 backend 구성을 사용합니다.

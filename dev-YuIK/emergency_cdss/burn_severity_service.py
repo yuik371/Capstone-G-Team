@@ -126,6 +126,11 @@ class BurnSeverityService:
 
         if not isinstance(checkpoint, Mapping):
             raise ValueError("Checkpoint must contain a state_dict mapping")
+        checkpoint_task = checkpoint.get("task")
+        if checkpoint_task not in (None, "aihub_5stage"):
+            raise ValueError(
+                f"Checkpoint task {checkpoint_task!r} is not an AI-Hub five-stage model"
+            )
         state_dict: Any = checkpoint.get("model_state_dict", checkpoint)
         if not isinstance(state_dict, Mapping):
             raise ValueError("Checkpoint model_state_dict must be a mapping")

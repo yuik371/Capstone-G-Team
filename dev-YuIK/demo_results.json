@@ -1,0 +1,38 @@
+{
+  "checkpoint": "C:\\Users\\geome\\OneDrive\\바탕 화면\\Capstone-G-Team\\dev-YuIK\\dataset\\best_efficientnet_b0_wound.pt",
+  "device": "cuda",
+  "test": null,
+  "predictions": [
+    {
+      "image": "C:\\Users\\geome\\OneDrive\\바탕 화면\\Capstone-G-Team\\dev-YuIK\\dataset\\test\\cut\\crop_000014_img11_ann14.jpg",
+      "predicted_class": "cut",
+      "confidence": 0.926876425743103,
+      "top_predictions": [
+        {
+          "class": "cut",
+          "probability": 0.926876425743103
+        },
+        {
+          "class": "stab",
+          "probability": 0.03569798544049263
+        },
+        {
+          "class": "abrasions",
+          "probability": 0.032605092972517014
+        },
+        {
+          "class": "bruises",
+          "probability": 0.00482048187404871
+        }
+      ],
+      "annotated_image": "C:\\Users\\geome\\OneDrive\\바탕 화면\\Capstone-G-Team\\dev-YuIK\\demo_results\\crop_000014_img11_ann14_prediction.jpg"
+    }
+  ],
+  "ktas_demo_scenario": {
+    "level": 2,
+    "clinical_summary": "예시 증상·활력징후를 여기에 입력 (개인정보 제외)",
+    "selected_by": "user",
+    "is_model_prediction": false,
+    "is_clinical_assessment": false
+  }
+}

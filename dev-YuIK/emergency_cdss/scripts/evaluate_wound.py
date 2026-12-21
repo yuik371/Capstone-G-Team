@@ -92,6 +92,28 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         help="Optional directory for images annotated with prediction/probabilities.",
     )
+    parser.add_argument(
+        "--skip-test",
+        action="store_true",
+        help="Skip test-split evaluation and run inference only (requires --image).",
+    )
+    parser.add_argument(
+        "--demo-ktas-level",
+        type=int,
+        choices=range(1, 6),
+        metavar="{1,2,3,4,5}",
+        help=(
+            "User-selected educational KTAS scenario. This is not a model "
+            "prediction or a clinical assessment."
+        ),
+    )
+    parser.add_argument(
+        "--demo-clinical-summary",
+        help=(
+            "Required non-empty, de-identified educational scenario summary when "
+            "--demo-ktas-level is used."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -247,6 +269,7 @@ def _save_annotated_image(
     image: Image.Image,
     result: dict[str, Any],
     output_dir: Path,
+    demo_ktas_scenario: dict[str, Any] | None = None,
 ) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / f"{Path(result['image']).stem}_prediction.jpg"
@@ -261,6 +284,13 @@ def _save_annotated_image(
     ]
     for prediction in result["top_predictions"]:
         lines.append(f"{prediction['class']}: {prediction['probability'] * 100:.2f}%")
+    if demo_ktas_scenario is not None:
+        lines.extend(
+            [
+                f"Educational KTAS scenario (user selected): {demo_ktas_scenario['level']}",
+                "Not a model prediction or clinical assessment.",
+            ]
+        )
     line_height = 22
     draw.rectangle((0, 0, canvas.width, line_height * len(lines) + 8), fill=(0, 0, 0))
     for line_number, line in enumerate(lines):
@@ -296,6 +326,27 @@ def _print_metrics(metrics: dict[str, Any], classes: tuple[str, ...]) -> None:
 
 def main() -> None:
     args = parse_args()
+    if args.skip_test and not args.image:
+        raise SystemExit("--skip-test requires at least one --image")
+    if args.demo_ktas_level is not None:
+        if len(args.image) != 1:
+            raise SystemExit("KTAS demo mode requires exactly one --image")
+        if args.demo_clinical_summary is None or not args.demo_clinical_summary.strip():
+            raise SystemExit(
+                "--demo-clinical-summary must be a non-empty value in KTAS demo mode"
+            )
+    elif args.demo_clinical_summary is not None:
+        raise SystemExit("--demo-clinical-summary requires --demo-ktas-level")
+
+    demo_ktas_scenario: dict[str, Any] | None = None
+    if args.demo_ktas_level is not None:
+        demo_ktas_scenario = {
+            "level": args.demo_ktas_level,
+            "clinical_summary": args.demo_clinical_summary.strip(),
+            "selected_by": "user",
+            "is_model_prediction": False,
+            "is_clinical_assessment": False,
+        }
     device = _select_device(args.device)
     bbox = _validate_bbox(args.bbox)
     model, classes, checkpoint = _load_model(args.checkpoint.resolve(), device)
@@ -320,7 +371,9 @@ def main() -> None:
         "test": None,
         "predictions": [],
     }
-    if args.test_root.is_dir():
+    if demo_ktas_scenario is not None:
+        payload["ktas_demo_scenario"] = demo_ktas_scenario
+    if not args.skip_test and args.test_root.is_dir():
         metrics = _evaluate_test_set(
             model,
             args.test_root.resolve(),
@@ -331,12 +384,12 @@ def main() -> None:
         )
         _print_metrics(metrics, classes)
         payload["test"] = metrics
-    elif not args.image:
+    elif not args.skip_test and not args.image:
         raise SystemExit(
             f"Test root does not exist: {args.test_root}. "
             "Provide --test-root or at least one --image."
         )
-    else:
+    elif not args.skip_test:
         print(f"Test root not found; running image-only inference: {args.test_root}")
 
     if args.image:
@@ -367,7 +420,10 @@ def main() -> None:
             )
             if args.save_annotated_dir:
                 saved_path = _save_annotated_image(
-                    original_image, result, args.save_annotated_dir.resolve()
+                    original_image,
+                    result,
+                    args.save_annotated_dir.resolve(),
+                    demo_ktas_scenario,
                 )
                 result["annotated_image"] = str(saved_path)
                 print(f"Annotated image: {saved_path}")

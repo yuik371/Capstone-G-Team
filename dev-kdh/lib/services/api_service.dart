@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -42,6 +43,11 @@ class ApiService {
   static String? authToken;
   static String? currentUserId;
   static String currentUserRole = 'ems';
+
+  static Map<String, String> get _jsonHeaders => {
+        'Content-Type': 'application/json',
+        if (authToken != null && authToken!.isNotEmpty) 'Authorization': 'Bearer $authToken',
+      };
 
   // ===========================================================================
   // [API 1: POST /auth/login]
@@ -213,6 +219,7 @@ class ApiService {
   // 로그아웃
   // ===========================================================================
   static void logout() {
+    stopAmbulanceSse();
     authToken = null;
     currentUserId = null;
     currentUserRole = 'ems';
@@ -376,7 +383,7 @@ class ApiService {
   /// 주소 또는 병원명을 바탕으로 (위도, 경도)를 반환합니다.
   static Future<LatLng> geocodeAddress(String addressOrName) async {
     final clean = addressOrName.trim();
-    if (clean.isEmpty) return const LatLng(37.5665, 126.9780);
+    if (clean.isEmpty) return const LatLng(36.9698, 127.8718);
 
     if (_geoCache.containsKey(clean)) {
       return _geoCache[clean]!;
@@ -417,7 +424,7 @@ class ApiService {
     }
 
     // 기본값: 서울 시청 중심 좌표
-    final defaultPos = const LatLng(37.5665, 126.9780);
+    final defaultPos = const LatLng(36.9698, 127.8718);
     _geoCache[clean] = defaultPos;
     return defaultPos;
   }
@@ -469,16 +476,16 @@ class ApiService {
 
   // ===========================================================================
   // [API: POST /amb/emergency/call]
+  // 필수 요청 바디: { "name": String, "age": String, "symptom": String, "lat": double, "lon": double }
   // ===========================================================================
   /// 구급 콜 API를 호출하여 백엔드의 병원 추천 목록을 받아옵니다.
   /// score(적합도) 기준 내림차순 정렬 및 주소 지오코딩을 거쳐 `List<HospitalModel>`을 반환합니다.
   static Future<List<HospitalModel>> sendEmergencyCall({
-    String? name,
-    String? age,
-    String? symptom,
-    String image = '',
-    double lat = 37.5665,
-    double lon = 126.9780,
+    required String name,
+    required String age,
+    required String symptom,
+    required double lat,
+    required double lon,
   }) async {
     if (useMockMode) {
       debugPrint('[MOCK API] POST /amb/emergency/call - 모의 병원 반환');
@@ -487,27 +494,23 @@ class ApiService {
 
     try {
       final url = Uri.parse('$baseUrl/amb/emergency/call');
-      final payload = {
-        'name': name ?? '김영수',
-        'image': image,
-        'age': age ?? '62',
-        'symptom': symptom ?? '흉부 둔상 및 호흡 곤란',
-        'lat': lat,
-        'lon': lon,
-      };
+      final request = http.MultipartRequest('POST', url);
+      if (authToken != null && authToken!.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $authToken';
+      }
 
-      debugPrint('[API REQUEST] POST $url payload=$payload');
+      request.fields['name'] = name.trim().isNotEmpty ? name.trim() : '무명 환자';
+      request.fields['age'] = age.trim().isNotEmpty ? age.trim() : '60';
+      request.fields['symptom'] =
+          symptom.trim().isNotEmpty ? symptom.trim() : '흉부 둔상 및 호흡 곤란';
+      request.fields['lat'] = lat.toString();
+      request.fields['lon'] = lon.toString();
 
-      final response = await http
-          .post(
-            url,
-            headers: {
-              'Content-Type': 'application/json',
-              if (authToken != null) 'Authorization': 'Bearer $authToken',
-            },
-            body: jsonEncode(payload),
-          )
-          .timeout(const Duration(seconds: 10));
+      debugPrint('[API REQUEST] POST $url (multipart/form-data) fields=${request.fields}');
+
+      final streamedResponse =
+          await request.send().timeout(const Duration(seconds: 10));
+      final response = await http.Response.fromStream(streamedResponse);
 
       debugPrint('[API RESPONSE] ${response.statusCode} ${response.body}');
 
@@ -543,19 +546,35 @@ class ApiService {
           return scoreB.compareTo(scoreA);
         });
 
-        // 2. 주소 -> 위도/경도 변환 및 HospitalModel 생성
+        // 2. 서버 제공 좌표(location) 우선 사용, 없을 때만 주소 지오코딩
         final List<HospitalModel> result = [];
+        final originPoint = LatLng(lat, lon);
         for (int i = 0; i < rawList.length; i++) {
           final item = rawList[i];
           if (item is! Map<String, dynamic>) continue;
 
-          final address = (item['address'] ?? item['addr'] ?? item['name'] ?? '').toString();
-          final coords = await geocodeAddress(address);
+          LatLng? coords;
+          if (item['location'] is Map) {
+            final loc = item['location'] as Map;
+            final dynamic rLat = loc['lat'];
+            final dynamic rLon = loc['lon'] ?? loc['lng'];
+            if (rLat is num && rLon is num) {
+              coords = LatLng(rLat.toDouble(), rLon.toDouble());
+            }
+          }
+
+          if (coords == null) {
+            final address = (item['address'] ?? item['addr'] ?? item['name'] ?? '').toString();
+            coords = await geocodeAddress(address);
+          }
+
+          final double distKm = const Distance().as(LengthUnit.Kilometer, originPoint, coords);
 
           result.add(HospitalModel.fromApiJson(
             item,
             resolvedLat: coords.latitude,
             resolvedLng: coords.longitude,
+            resolvedDistanceKm: distKm,
             isFirstPriority: i == 0,
           ));
         }
@@ -577,8 +596,17 @@ class ApiService {
   static Future<List<HospitalModel>> getRecommendedHospitals({
     required double lat,
     required double lng,
+    String name = '김영수',
+    String age = '62',
+    String symptom = '흉부 둔상 및 호흡 곤란',
   }) async {
-    return sendEmergencyCall(lat: lat, lon: lng);
+    return sendEmergencyCall(
+      name: name,
+      age: age,
+      symptom: symptom,
+      lat: lat,
+      lon: lng,
+    );
   }
 
   // ===========================================================================
@@ -678,26 +706,30 @@ class ApiService {
 
   // ===========================================================================
   // [API 연동 포인트: POST /amb/location]
+  // 요청 바디: { "lat": double, "lon": double }
+  // 환자 이송 상태일 때 주기적으로 병원 페이지에 구급차 현재 위치 전송
   // ===========================================================================
-  static Future<void> updateAmbulanceLocation({
-    required String ambId,
+  static Future<bool> updateAmbulanceLocation({
     required double lat,
-    required double lng,
-    required int speedKmH,
+    required double lon,
   }) async {
-    if (useMockMode) return;
+    if (useMockMode) {
+      debugPrint('[MOCK API] POST /amb/location -> lat: $lat, lon: $lon');
+      return true;
+    }
 
     try {
+      final url = Uri.parse('$baseUrl/amb/location');
       final payload = {
-        'ambid': ambId,
-        'location': {'lat': lat, 'lng': lng},
-        'speed_kmh': speedKmH,
-        'updated_at': DateTime.now().toIso8601String(),
+        'lat': lat,
+        'lon': lon,
       };
 
-      await http
+      debugPrint('[API REQUEST] POST $url payload=$payload');
+
+      final response = await http
           .post(
-            Uri.parse('$baseUrl/amb/location'),
+            url,
             headers: {
               'Content-Type': 'application/json',
               if (authToken != null) 'Authorization': 'Bearer $authToken',
@@ -705,7 +737,42 @@ class ApiService {
             body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 3));
-    } catch (_) {}
+
+      debugPrint('[API RESPONSE] POST /amb/location -> ${response.statusCode}');
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      debugPrint('[API EXCEPTION] POST /amb/location 오류: $e');
+      return false;
+    }
+  }
+
+  // ===========================================================================
+  // [API 연동 포인트: POST /amb/arrived]
+  // 환자 이송이 끝났다는 것을 병원 페이지에 전송
+  // ===========================================================================
+  static Future<bool> notifyAmbulanceArrived() async {
+    if (useMockMode) {
+      debugPrint('[MOCK API] POST /amb/arrived 성공 - 환자 이송 완료 통보');
+      return true;
+    }
+
+    try {
+      final url = Uri.parse('$baseUrl/amb/arrived');
+      debugPrint('[API REQUEST] POST $url');
+
+      final response = await http
+          .post(
+            url,
+            headers: _jsonHeaders,
+          )
+          .timeout(const Duration(seconds: 5));
+
+      debugPrint('[API RESPONSE] POST /amb/arrived -> ${response.statusCode} ${response.body}');
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      debugPrint('[API EXCEPTION] POST /amb/arrived 오류: $e');
+      return false;
+    }
   }
 
   // ===========================================================================
@@ -770,6 +837,302 @@ class ApiService {
       return response.statusCode == 200;
     } catch (_) {
       return true;
+    }
+  }
+
+  // ===========================================================================
+  // [API 연동 포인트: GET /amb/sse]
+  // 구급차 SSE(Server-Sent Events) 접속 유지 엔드포인트
+  // ===========================================================================
+  static http.Client? _sseClient;
+  static StreamSubscription<String>? _sseSubscription;
+  static Timer? _sseReconnectTimer;
+  static bool _shouldKeepSseAlive = false;
+  static bool isSseConnected = false;
+
+  static void Function(String event, String data)? _sseOnEvent;
+  static void Function(bool connected)? _sseOnStatusChanged;
+
+  static void startAmbulanceSse({
+    void Function(String event, String data)? onEvent,
+    void Function(bool connected)? onStatusChanged,
+  }) {
+    _sseOnEvent = onEvent;
+    _sseOnStatusChanged = onStatusChanged;
+    _shouldKeepSseAlive = true;
+    _sseReconnectTimer?.cancel();
+
+    if (useMockMode) {
+      isSseConnected = true;
+      _sseOnStatusChanged?.call(true);
+      debugPrint('[MOCK SSE] GET /amb/sse 접속 유지 활성화');
+      return;
+    }
+
+    _connectSse();
+  }
+
+  static Future<void> _connectSse() async {
+    if (!_shouldKeepSseAlive) return;
+
+    await _closeSseStream();
+
+    final client = http.Client();
+    _sseClient = client;
+
+    try {
+      final url = Uri.parse('$baseUrl/amb/sse');
+      final request = http.Request('GET', url)
+        ..headers['Accept'] = 'text/event-stream'
+        ..headers['Cache-Control'] = 'no-cache';
+
+      if (authToken != null && authToken!.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $authToken';
+      }
+
+      debugPrint('[SSE CONNECT] GET $url');
+      final streamedResponse = await client.send(request).timeout(const Duration(seconds: 15));
+
+      if (!_shouldKeepSseAlive) {
+        client.close();
+        return;
+      }
+
+      if (streamedResponse.statusCode == 200) {
+        isSseConnected = true;
+        _sseOnStatusChanged?.call(true);
+        debugPrint('[SSE CONNECTED] GET /amb/sse (200 OK)');
+
+        String currentEvent = 'message';
+        final List<String> dataLines = [];
+
+        _sseSubscription = streamedResponse.stream
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen(
+          (line) {
+            if (line.isEmpty) {
+              if (dataLines.isNotEmpty) {
+                final payload = dataLines.join('\n');
+                debugPrint('[SSE EVENT] event=$currentEvent data=$payload');
+                _sseOnEvent?.call(currentEvent, payload);
+                dataLines.clear();
+              }
+              currentEvent = 'message';
+              return;
+            }
+
+            if (line.startsWith(':')) {
+              // SSE keep-alive ping/comment
+              return;
+            } else if (line.startsWith('event:')) {
+              currentEvent = line.substring(6).trim();
+            } else if (line.startsWith('data:')) {
+              dataLines.add(line.substring(5).trimLeft());
+            }
+          },
+          onError: (error) {
+            debugPrint('[SSE ERROR] GET /amb/sse 스트림 오류: $error');
+            isSseConnected = false;
+            _sseOnStatusChanged?.call(false);
+            _scheduleSseReconnect();
+          },
+          onDone: () {
+            debugPrint('[SSE CLOSED] GET /amb/sse 연결 종료됨');
+            isSseConnected = false;
+            _sseOnStatusChanged?.call(false);
+            _scheduleSseReconnect();
+          },
+          cancelOnError: true,
+        );
+      } else {
+        debugPrint('[SSE HTTP ERROR] GET /amb/sse -> ${streamedResponse.statusCode}');
+        isSseConnected = false;
+        _sseOnStatusChanged?.call(false);
+        // 인증 만료(401/403)가 아닌 경우에만 재연결 시도
+        if (streamedResponse.statusCode != 401 && streamedResponse.statusCode != 403) {
+          _scheduleSseReconnect();
+        }
+      }
+    } catch (e) {
+      debugPrint('[SSE EXCEPTION] GET /amb/sse 연결 실패: $e');
+      isSseConnected = false;
+      _sseOnStatusChanged?.call(false);
+      _scheduleSseReconnect();
+    }
+  }
+
+  static void _scheduleSseReconnect() {
+    if (!_shouldKeepSseAlive) return;
+    _sseReconnectTimer?.cancel();
+    _sseReconnectTimer = Timer(const Duration(seconds: 5), () {
+      if (_shouldKeepSseAlive) {
+        debugPrint('[SSE RECONNECT] /amb/sse 재연결 시도...');
+        _connectSse();
+      }
+    });
+  }
+
+  static Future<void> _closeSseStream() async {
+    await _sseSubscription?.cancel();
+    _sseSubscription = null;
+    _sseClient?.close();
+    _sseClient = null;
+  }
+
+  static void stopAmbulanceSse() {
+    _shouldKeepSseAlive = false;
+    isSseConnected = false;
+    _sseReconnectTimer?.cancel();
+    _sseReconnectTimer = null;
+    _sseSubscription?.cancel();
+    _sseSubscription = null;
+    _sseClient?.close();
+    _sseClient = null;
+    _sseOnStatusChanged?.call(false);
+    debugPrint('[SSE STOPPED] GET /amb/sse 연결 해제');
+  }
+
+  // ===========================================================================
+  // [API 연동 포인트: POST /amb/requests/{patientid}/confirm]
+  // 요청 바디: { "hospitalid": int }
+  // ===========================================================================
+  static Future<Map<String, dynamic>?> confirmHospitalRequest({
+    required String patientId,
+    required int hospitalId,
+  }) async {
+    if (useMockMode) {
+      debugPrint('[MOCK API] POST /amb/requests/$patientId/confirm -> hospitalid: $hospitalId');
+      return {'status': 'confirmed', 'patientid': patientId, 'hospitalid': hospitalId};
+    }
+
+    try {
+      final url = Uri.parse('$baseUrl/amb/requests/$patientId/confirm');
+      final payload = {'hospitalid': hospitalId};
+      debugPrint('[API REQUEST] POST $url payload=$payload');
+
+      final response = await http
+          .post(
+            url,
+            headers: _jsonHeaders,
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 5));
+
+      debugPrint('[API RESPONSE] POST /amb/requests/$patientId/confirm -> ${response.statusCode} ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        return decoded is Map<String, dynamic> ? decoded : {'status': 'ok', 'data': decoded};
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[API EXCEPTION] POST /amb/requests/$patientId/confirm 오류: $e');
+      return null;
+    }
+  }
+
+  // ===========================================================================
+  // [API 연동 포인트: GET /amb/requests/{patientid}/statuses]
+  // ===========================================================================
+  static Future<dynamic> getHospitalRequestStatuses({
+    required String patientId,
+  }) async {
+    if (useMockMode) {
+      debugPrint('[MOCK API] GET /amb/requests/$patientId/statuses');
+      return {'patientid': patientId, 'statuses': []};
+    }
+
+    try {
+      final url = Uri.parse('$baseUrl/amb/requests/$patientId/statuses');
+      debugPrint('[API REQUEST] GET $url');
+
+      final response = await http
+          .get(
+            url,
+            headers: _jsonHeaders,
+          )
+          .timeout(const Duration(seconds: 5));
+
+      debugPrint('[API RESPONSE] GET /amb/requests/$patientId/statuses -> ${response.statusCode} ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(utf8.decode(response.bodyBytes));
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[API EXCEPTION] GET /amb/requests/$patientId/statuses 오류: $e');
+      return null;
+    }
+  }
+
+  // ===========================================================================
+  // [API 연동 포인트: POST /amb/calcel]
+  // 구급 콜/이송 요청 취소
+  // ===========================================================================
+  static Future<bool> cancelEmergencyCall() async {
+    if (useMockMode) {
+      debugPrint('[MOCK API] POST /amb/calcel 성공');
+      return true;
+    }
+
+    try {
+      final url = Uri.parse('$baseUrl/amb/calcel');
+      debugPrint('[API REQUEST] POST $url');
+
+      final response = await http
+          .post(
+            url,
+            headers: _jsonHeaders,
+          )
+          .timeout(const Duration(seconds: 5));
+
+      debugPrint('[API RESPONSE] POST /amb/calcel -> ${response.statusCode} ${response.body}');
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      debugPrint('[API EXCEPTION] POST /amb/calcel 오류: $e');
+      return false;
+    }
+  }
+
+  // ===========================================================================
+  // [API 연동 포인트: GET /amb/incidents/nearby?lat=...&lon=...]
+  // 현재 위치 기반 주변 사고/출동 현황 조회
+  // ===========================================================================
+  static Future<dynamic> getNearbyIncidents({
+    required double lat,
+    required double lon,
+  }) async {
+    if (useMockMode) {
+      debugPrint('[MOCK API] GET /amb/incidents/nearby?lat=$lat&lon=$lon');
+      return [];
+    }
+
+    try {
+      final url = Uri.parse('$baseUrl/amb/incidents/nearby').replace(
+        queryParameters: {
+          'lat': lat.toString(),
+          'lon': lon.toString(),
+        },
+      );
+      debugPrint('[API REQUEST] GET $url');
+
+      final response = await http
+          .get(
+            url,
+            headers: _jsonHeaders,
+          )
+          .timeout(const Duration(seconds: 5));
+
+      debugPrint('[API RESPONSE] GET /amb/incidents/nearby -> ${response.statusCode} ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(utf8.decode(response.bodyBytes));
+      }
+      return null;
+    } catch (e) {
+      debugPrint('[API EXCEPTION] GET /amb/incidents/nearby 오류: $e');
+      return null;
     }
   }
 }

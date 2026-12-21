@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../config/app_theme.dart';
 import '../../providers/ems_provider.dart';
 
 class NavigationBottomBar extends StatelessWidget {
@@ -12,99 +13,70 @@ class NavigationBottomBar extends StatelessWidget {
     return Row(
       children: [
         // 1. 지도의사 처방 버튼
-        Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: InkWell(
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('지도의사 음성 처방 녹음 및 자동 EMR 기록 채널 개통'),
-                  backgroundColor: Color(0xFF1F2937),
-                ),
-              );
-            },
+        InkWell(
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('지도의사 음성 처방 녹음 및 자동 EMR 기록 채널 개통'),
+                backgroundColor: AppTheme.telemetryBg,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: AppTheme.panelDecoration(radius: 10),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor: Color(0xFFF3F4F6),
-                  child: Icon(Icons.record_voice_over_outlined, color: Color(0xFF4B5563), size: 14),
-                ),
-                SizedBox(width: 6),
+                Icon(Icons.record_voice_over_outlined, color: AppTheme.primaryRed, size: 18),
+                SizedBox(width: 7),
                 Text(
                   '지도의사 처방',
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF374151),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textPrimary,
                   ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
 
-        // 2. [병원 도착 및 환자 인계서 전송 -> 출동 임무 종료]
+        // 2. 병원 도착 및 환자 인계서 전송
         Expanded(
           child: InkWell(
             onTap: () => _showHandoverDialog(context, ems),
             borderRadius: BorderRadius.circular(10),
             child: Container(
               height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFF8B1515),
+                gradient: AppTheme.crimsonGradient,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF8B1515).withValues(alpha: 0.35),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.assignment_turned_in_outlined, color: Colors.white, size: 20),
-                  SizedBox(width: 8),
+                  Icon(Icons.assignment_turned_in_rounded, color: Colors.white, size: 20),
+                  SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'ARRIVAL & PROTOCOL HANDOVER',
-                          style: TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white70,
-                            letterSpacing: 0.5,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          '병원 도착 및 환자 인계서 전송 (출동 임무 종료) →',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: -0.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                    child: Text(
+                      '병원 도착 및 환자 인계서 전송 (출동 임무 종료)',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: -0.2,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  Icon(Icons.check_circle_outline_rounded, color: Colors.white70, size: 18),
                 ],
               ),
             ),
@@ -124,11 +96,11 @@ class NavigationBottomBar extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(Icons.check_circle, color: Color(0xFF059669), size: 28),
+            Icon(Icons.check_circle_rounded, color: AppTheme.green, size: 26),
             SizedBox(width: 10),
             Text(
               '환자 인계 및 출동 임무 종료',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
             ),
           ],
         ),
@@ -138,16 +110,12 @@ class NavigationBottomBar extends StatelessWidget {
           children: [
             Text(
               '${ems.patient.name} (${ems.patient.gender}, ${ems.patient.age}세) 환자를 $hospName 응급의료팀에 최종 인계하고 출동 임무를 종료하시겠습니까?',
-              style: const TextStyle(fontSize: 14, height: 1.5),
+              style: const TextStyle(fontSize: 13.5, height: 1.5, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-              ),
+              decoration: AppTheme.wellDecoration(radius: 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -155,7 +123,10 @@ class NavigationBottomBar extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text('• 12유도 ECG 및 외상 사진 $hospName EMR 연동 완료', style: const TextStyle(fontSize: 12)),
                   const SizedBox(height: 4),
-                  const Text('• 구급대 출동 종료 및 새 환자 대기 상태로 초기화', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF059669))),
+                  const Text(
+                    '• 구급대 출동 종료 및 새 환자 대기 상태로 초기화',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.green),
+                  ),
                 ],
               ),
             ),
@@ -164,22 +135,23 @@ class NavigationBottomBar extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: const Text('취소', style: TextStyle(color: AppTheme.textMuted)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF059669),
+              backgroundColor: AppTheme.green,
               foregroundColor: Colors.white,
+              elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             onPressed: () {
               Navigator.pop(ctx);
-              // [출동 임무 종료]: 인계 완료 후 상태 초기화 및 첫 화면 복귀
               ems.endMission();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('$hospName 환자 인계 완료: 출동 임무가 공식 종료되었습니다.'),
-                  backgroundColor: const Color(0xFF059669),
+                  backgroundColor: AppTheme.green,
+                  behavior: SnackBarBehavior.floating,
                   duration: const Duration(seconds: 3),
                 ),
               );

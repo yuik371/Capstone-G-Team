@@ -48,31 +48,53 @@ class HospitalModel {
     Map<String, dynamic> json, {
     double? resolvedLat,
     double? resolvedLng,
+    double? resolvedDistanceKm,
     bool isFirstPriority = false,
   }) {
     final double rawScore = (json['score'] is num)
         ? (json['score'] as num).toDouble()
         : 0.0;
-    final int scoreInt = rawScore.round();
+    final int scoreInt = (rawScore <= 10.0 ? rawScore * 10.0 : rawScore)
+        .round()
+        .clamp(0, 100);
 
-    final double dist = (json['distance'] is num)
+    double dist = (json['distance'] is num)
         ? (json['distance'] as num).toDouble()
-        : 0.0;
+        : (resolvedDistanceKm ?? 0.0);
     final String distStr = dist > 0 ? '${dist.toStringAsFixed(2)}km' : '1.2km';
 
-    // 평균 구급차 주행 속도(약 40km/h) 기준 예상 소요 시간 계산
-    final int etaMinutes = (dist * 2.2).clamp(2.0, 45.0).round();
+    // 서버 응답의 eta_seconds 우선 사용, 없으면 거리 기반 계산
+    final double etaSec = (json['eta_seconds'] is num)
+        ? (json['eta_seconds'] as num).toDouble()
+        : 0.0;
+    final int etaMinutes = etaSec > 0
+        ? (etaSec / 60.0).ceil().clamp(1, 180)
+        : (dist * 2.2).clamp(2.0, 45.0).round();
     final String etaStr = '$etaMinutes분';
 
     final String name = json['name']?.toString() ?? '응급의료기관';
     final String addr = (json['address'] ?? json['addr'] ?? '').toString();
-    final String phone = (json['number'] ?? '02-2001-2001').toString();
-    final String type = (json['type'] ?? '종합병원').toString();
-    final bool isEr = json['is_er'] == true;
+    final String phone = (json['number'] ?? json['tel'] ?? '043-840-8000').toString();
+    final bool isMember = json['is_member'] == true;
+    final String type = (json['type'] ?? (isMember ? 'ER-Link 협약병원' : '응급의료기관')).toString();
+
+    final int erCount = (json['er_count'] is num) ? (json['er_count'] as num).toInt() : 0;
+    final int orCount = (json['or_count'] is num) ? (json['or_count'] as num).toInt() : 0;
+    final bool isEr = json['is_er'] == true || erCount > 0;
 
     final int id = json['hospitalid'] is int
         ? json['hospitalid']
         : (json['hpid'] != null ? json['hpid'].hashCode.abs() % 100000 : 101);
+
+    // location: {"lat": ..., "lon": ...} 우선 파싱
+    double finalLat = resolvedLat ?? 36.9698;
+    double finalLng = resolvedLng ?? 127.8718;
+    if (json['location'] is Map) {
+      final loc = json['location'] as Map;
+      if (loc['lat'] is num) finalLat = (loc['lat'] as num).toDouble();
+      final dynamic lonVal = loc['lon'] ?? loc['lng'];
+      if (lonVal is num) finalLng = lonVal.toDouble();
+    }
 
     return HospitalModel(
       id: id,
@@ -87,19 +109,19 @@ class HospitalModel {
       suitabilityScore: scoreInt,
       rawScore: rawScore,
       statusTag: isFirstPriority
-          ? '최우선 추천 ($scoreInt%)'
-          : '수용 적합 ($scoreInt%)',
+          ? '최우선 추천 (${rawScore.toStringAsFixed(1)}점)'
+          : (isMember ? 'ER-Link 연동 (${rawScore.toStringAsFixed(1)}점)' : '수용 적합 (${rawScore.toStringAsFixed(1)}점)'),
       isFirstPriority: isFirstPriority,
       bedStatus: {
-        '응급실 가용 상태': isEr ? '가용 (입원 가능)' : '포화',
-        '외상의과 팀': '즉시 대기',
-        '긴급 CT/Angio': '룸 배정 가능',
+        '응급실 가용 병상': erCount > 0 ? '$erCount석 가용' : '가용 0석',
+        '수술실 (OR)': orCount > 0 ? '$orCount실 가용' : '가용 없음',
+        'ER-Link 연동': isMember ? '실시간 연동' : '미연동 기관',
       },
       phone: phone,
-      lat: resolvedLat ?? 37.5684,
-      lng: resolvedLng ?? 126.9678,
+      lat: finalLat,
+      lng: finalLng,
       erStatus: isEr,
-      orStatus: true,
+      orStatus: orCount > 0,
       type: type,
     );
   }

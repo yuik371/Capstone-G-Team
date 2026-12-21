@@ -11,70 +11,62 @@ class LiveDispatchCard extends StatelessWidget {
     final ems = context.watch<EmsProvider>();
 
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.panelDecoration(radius: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header row
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.primaryRed,
-                    shape: BoxShape.circle,
-                  ),
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppTheme.primaryRed,
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(width: 8),
-                const Text(
-                  'LIVE DISPATCH FEED',
+              ),
+              const SizedBox(width: 7),
+              const Text(
+                '실시간 출동 지령',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.primaryRed,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceWell,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: AppTheme.cardBorder),
+                ),
+                child: const Text(
+                  'RUN #26-8849',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w900,
-                    color: AppTheme.primaryRed,
-                    letterSpacing: 0.5,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textSecondary,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    'RUN #26-8849',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF4B5563),
-                    ),
-                  ),
+              ),
+              const Spacer(),
+              Text(
+                '지령 수신 ${ems.currentTimeString}',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textMuted,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
-                const SizedBox(width: 16),
-                Text(
-                  '출동지령수신: ${ems.currentTimeString}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF6B7280),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // Content Row with Golden Time Ring
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -90,8 +82,8 @@ class LiveDispatchCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF991B1B),
-                            borderRadius: BorderRadius.circular(4),
+                            color: AppTheme.crimson,
+                            borderRadius: BorderRadius.circular(5),
                           ),
                           child: const Text(
                             'KTAS 1등급 중증 외상',
@@ -107,7 +99,7 @@ class LiveDispatchCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF4B5563),
+                            color: AppTheme.textSecondary,
                           ),
                         ),
                       ],
@@ -116,9 +108,9 @@ class LiveDispatchCard extends StatelessWidget {
                     const Text(
                       '차량 전복 사고 보행자 1인 중상 추정 (의식 소실)',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF111827),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: AppTheme.textPrimary,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -126,18 +118,17 @@ class LiveDispatchCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-
-              // Golden Time Badge
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  color: AppTheme.softRedBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.borderRed),
                 ),
                 child: const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.timer_outlined, color: Color(0xFF991B1B), size: 20),
+                    Icon(Icons.timer_outlined, color: AppTheme.crimson, size: 19),
                     SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,17 +136,17 @@ class LiveDispatchCard extends StatelessWidget {
                         Text(
                           '골든타임 목표',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF991B1B),
+                            color: AppTheme.crimson,
                           ),
                         ),
                         Text(
                           '12분 이내 수용',
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF991B1B),
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.crimson,
                           ),
                         ),
                       ],

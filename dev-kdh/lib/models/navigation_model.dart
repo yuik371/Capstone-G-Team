@@ -63,10 +63,10 @@ class NavigationModel {
       etaText: '--:--',
       etaRemainingSeconds: 0,
       remainingDistanceKm: '0.0 km',
-      roadName: '출동 대기',
-      coordinatesText: '구급차 위치 (37.5665, 126.9780)',
-      currentAmbulanceLocation: LatLng(37.5665, 126.9780),
-      destinationHospitalLocation: LatLng(37.5684, 126.9678),
+      roadName: '출동 대기 (한국교통대 충주캠퍼스)',
+      coordinatesText: '한국교통대 충주캠퍼스 (36.9698, 127.8718)',
+      currentAmbulanceLocation: LatLng(36.9698, 127.8718),
+      destinationHospitalLocation: LatLng(36.9825, 127.9347),
       routeWaypoints: [],
     );
   }

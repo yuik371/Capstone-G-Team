@@ -13,46 +13,38 @@ class AvpuSelector extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      decoration: AppTheme.panelDecoration(radius: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Row
           const Row(
             children: [
-              Icon(Icons.psychology_alt_outlined, color: Color(0xFF991B1B), size: 18),
-              SizedBox(width: 8),
+              Icon(Icons.psychology_alt_outlined, color: AppTheme.crimson, size: 18),
+              SizedBox(width: 7),
               Text(
-                '의식 수준 척도 (AVPU SCALE)',
+                '의식 수준 척도 (AVPU)',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1F2937),
+                  color: AppTheme.textPrimary,
                 ),
               ),
               Spacer(),
               Text(
-                '글러브 터치 패드 적용',
+                '글러브 터치 패드',
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF9CA3AF),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.textMuted,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-
-          // 4 Big Glove-Friendly Buttons
           Row(
             children: [
               Expanded(
                 child: _buildAvpuButton(
-                  context: context,
                   code: 'A',
                   title: 'Alert (명료)',
                   isSelected: currentAvpu == 'A',
@@ -62,7 +54,6 @@ class AvpuSelector extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _buildAvpuButton(
-                  context: context,
                   code: 'V',
                   title: 'Verbal (언어응답)',
                   isSelected: currentAvpu == 'V',
@@ -72,7 +63,6 @@ class AvpuSelector extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _buildAvpuButton(
-                  context: context,
                   code: 'P',
                   title: 'Pain (통증반응)',
                   isSelected: currentAvpu == 'P',
@@ -82,7 +72,6 @@ class AvpuSelector extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: _buildAvpuButton(
-                  context: context,
                   code: 'U',
                   title: 'Unresponsive (무반응)',
                   isSelected: currentAvpu == 'U',
@@ -97,7 +86,6 @@ class AvpuSelector extends StatelessWidget {
   }
 
   Widget _buildAvpuButton({
-    required BuildContext context,
     required String code,
     required String title,
     required bool isSelected,
@@ -108,41 +96,32 @@ class AvpuSelector extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF8B1515) : const Color(0xFFF9FAFB),
+          color: isSelected ? AppTheme.primaryRed : AppTheme.surfaceWell,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? const Color(0xFF8B1515) : const Color(0xFFE5E7EB),
+            color: isSelected ? AppTheme.primaryRed : AppTheme.cardBorder,
             width: isSelected ? 1.5 : 1.0,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: const Color(0xFF8B1515).withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
         ),
         child: Column(
           children: [
             Text(
               code,
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 19,
                 fontWeight: FontWeight.w900,
-                color: isSelected ? Colors.white : const Color(0xFF374151),
+                color: isSelected ? Colors.white : AppTheme.textPrimary,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               title,
               style: TextStyle(
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white.withValues(alpha: 0.9) : const Color(0xFF6B7280),
+                color: isSelected ? Colors.white.withValues(alpha: 0.9) : AppTheme.textMuted,
               ),
               textAlign: TextAlign.center,
               maxLines: 1,

@@ -12,29 +12,21 @@ class GreenWaveBanner extends StatelessWidget {
     final nav = ems.navigation;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: AppTheme.panelDecoration(radius: 12),
       child: Row(
         children: [
-          // Turn Left Icon
           Container(
-            width: 36,
-            height: 36,
+            width: 38,
+            height: 38,
             decoration: BoxDecoration(
-              color: const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(8),
+              color: AppTheme.telemetryBg,
+              borderRadius: BorderRadius.circular(9),
             ),
-            child: const Center(
-              child: Icon(Icons.turn_left, color: Color(0xFF1F2937), size: 24),
-            ),
+            child: const Icon(Icons.turn_left_rounded, color: Colors.white, size: 22),
           ),
           const SizedBox(width: 12),
 
-          // Instruction and Green Wave Status
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,9 +34,9 @@ class GreenWaveBanner extends StatelessWidget {
                 Text(
                   nav.nextTurnInstruction,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    color: AppTheme.textPrimary,
                     letterSpacing: -0.2,
                   ),
                   maxLines: 1,
@@ -53,15 +45,15 @@ class GreenWaveBanner extends StatelessWidget {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    const Icon(Icons.traffic, color: Color(0xFF059669), size: 14),
-                    const SizedBox(width: 4),
+                    const Icon(Icons.traffic_rounded, color: AppTheme.green, size: 14),
+                    const SizedBox(width: 5),
                     Expanded(
                       child: Text(
                         nav.greenWaveStatus,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF059669),
+                          color: AppTheme.green,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -73,45 +65,33 @@ class GreenWaveBanner extends StatelessWidget {
             ),
           ),
 
-          // Speed Indicator
+          const SizedBox(width: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFB),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFE5E7EB)),
+              color: AppTheme.telemetryBg,
+              borderRadius: BorderRadius.circular(9),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                const Text(
-                  '현재 속도',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF6B7280),
+                Text(
+                  '${nav.currentSpeedKmH}',
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
-                RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '${nav.currentSpeedKmH}',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF1F2937),
-                        ),
-                      ),
-                      const TextSpan(
-                        text: ' km/h',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF6B7280),
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 3),
+                const Text(
+                  'km/h',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textLight,
                   ),
                 ),
               ],

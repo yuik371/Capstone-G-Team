@@ -47,9 +47,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!mounted) return;
 
-    setState(() {
-      _isLoading = false;
-    });
+    setState(() => _isLoading = false);
 
     if (result.success) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -66,7 +64,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
 
-      // Navigate back to login screen with prefilled userid
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -74,9 +71,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
     } else {
-      setState(() {
-        _errorMessage = result.message;
-      });
+      setState(() => _errorMessage = result.message);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -95,13 +90,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isSplit = MediaQuery.sizeOf(context).width >= 860;
+
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF1F2937), size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.textPrimary, size: 19),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -110,22 +107,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Brand Badge
-                  _buildBrandHeader(),
-                  const SizedBox(height: 20),
-
-                  // Register Card
-                  _buildRegisterCard(context),
-                  const SizedBox(height: 16),
-
-                  // Footer Security Info
-                  _buildSecurityFooter(),
-                ],
-              ),
+              constraints: BoxConstraints(maxWidth: isSplit ? 920 : 480),
+              child: isSplit
+                  ? Container(
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.cardBorder, width: 1.2),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(flex: 5, child: _buildSideInfoPanel()),
+                            Expanded(flex: 6, child: _buildRegisterForm(context, isSplit: true)),
+                          ],
+                        ),
+                      ),
+                    )
+                  : Container(
+                      decoration: AppTheme.panelDecoration(radius: 18),
+                      child: _buildRegisterForm(context, isSplit: false),
+                    ),
             ),
           ),
         ),
@@ -133,111 +137,124 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildBrandHeader() {
-    return Column(
-      children: [
-        Container(
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppTheme.primaryRed.withValues(alpha: 0.35),
-              width: 2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.primaryRed.withValues(alpha: 0.18),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: const Center(
-            child: Icon(
-              Icons.person_add_alt_1,
-              color: AppTheme.primaryRed,
-              size: 30,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          '119 TACTICAL EMS · ER-Link',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF1F2937),
-            letterSpacing: 0.2,
-          ),
-        ),
-        const SizedBox(height: 2),
-        const Text(
-          '신규 구급대원 및 시스템 계정 등록',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF6B7280),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRegisterCard(BuildContext context) {
+  Widget _buildSideInfoPanel() {
     return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+      padding: const EdgeInsets.all(32),
+      decoration: const BoxDecoration(gradient: AppTheme.crimsonGradient),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+            ),
+            child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 24),
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            '신규 대원 계정 등록',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '119 TACTICAL EMS · ER-Link 단말\n사용을 위한 기본 대원 계정을 생성합니다.',
+            style: TextStyle(
+              fontSize: 13.5,
+              color: Colors.white.withValues(alpha: 0.86),
+              height: 1.5,
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.shield_outlined, color: Color(0xFFFCA5A5), size: 17),
+                    SizedBox(width: 7),
+                    Text(
+                      '대원 권한 승인 안내',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '119 구조대원 및 병원 권한은 가입 후 [계정 권한 신청]을 통해 관리자 승인을 받아 부여됩니다.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Colors.white.withValues(alpha: 0.84),
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildRegisterForm(BuildContext context, {required bool isSplit}) {
+    return Padding(
+      padding: EdgeInsets.all(isSplit ? 32 : 24),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Card Title Row
             Row(
               children: [
                 Container(
                   width: 4,
-                  height: 18,
+                  height: 20,
                   decoration: BoxDecoration(
                     color: AppTheme.primaryRed,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 9),
                 const Text(
-                  '회원가입 (AUTH REGISTER)',
+                  '회원가입',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 19,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
-                    letterSpacing: -0.2,
+                    color: AppTheme.textPrimary,
+                    letterSpacing: -0.3,
                   ),
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFEF2F2),
+                    color: AppTheme.softRedBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFECACA)),
+                    border: Border.all(color: AppTheme.borderRed),
                   ),
                   child: const Text(
-                    'Argon2 Secure',
+                    'Argon2 암호화',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.primaryRed,
                     ),
@@ -245,29 +262,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // Error Banner
-            if (_errorMessage != null) ...[
+            if (!isSplit) ...[
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
-                ),
-                child: Row(
+                padding: const EdgeInsets.all(12),
+                decoration: AppTheme.wellDecoration(radius: 10),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.error_outline, color: Color(0xFF991B1B), size: 18),
-                    const SizedBox(width: 8),
+                    Icon(Icons.shield_outlined, color: AppTheme.primaryRed, size: 17),
+                    SizedBox(width: 9),
                     Expanded(
                       child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF991B1B),
-                        ),
+                        '가입 후 [계정 권한 신청]에서 소속 소방서 인증을 받으면 긴급 이송 콜 기능을 사용할 수 있습니다.',
+                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary, height: 1.4),
                       ),
                     ),
                   ],
@@ -276,82 +285,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
             ],
 
-            // Account Role Information Banner
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.shield_outlined, color: AppTheme.primaryRed, size: 18),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '대원 권한 승인 안내',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1F2937),
-                          ),
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.softRedBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.borderRed),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: AppTheme.crimson, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.crimson,
                         ),
-                        SizedBox(height: 2),
-                        Text(
-                          '119 구조대원 및 병원 권한은 가입 후 [계정 발급 요청]을 통해 관리자 승인을 받아 부여됩니다.',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF6B7280),
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
+              const SizedBox(height: 14),
+            ],
 
-            // User ID
             const Text(
-              '사용자 아이디 (USERID)',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF374151),
-              ),
+              '사용자 아이디',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: _userIdController,
               keyboardType: TextInputType.text,
               autocorrect: false,
-              decoration: InputDecoration(
-                hintText: '영문 또는 숫자 포함 아이디 (예: ems_704)',
-                hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
-                prefixIcon: const Icon(Icons.badge_outlined, color: Color(0xFF6B7280), size: 20),
-                filled: true,
-                fillColor: const Color(0xFFF9FAFB),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.5),
-                ),
-              ),
+              decoration: _inputDecoration('영문 또는 숫자 포함 아이디 (예: ems_704)', Icons.badge_outlined),
               validator: (val) {
                 if (val == null || val.trim().isEmpty) {
                   return '아이디를 입력해 주세요.';
@@ -362,52 +333,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // Password
             const Text(
-              '비밀번호 (PASSWORD)',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF374151),
-              ),
+              '비밀번호',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: _passwordController,
               obscureText: _obscurePassword,
               autocorrect: false,
-              decoration: InputDecoration(
-                hintText: '비밀번호를 입력하세요 (8자 이상)',
-                hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
-                prefixIcon: const Icon(Icons.lock_outline, color: Color(0xFF6B7280), size: 20),
-                suffixIcon: IconButton(
+              decoration: _inputDecoration(
+                '비밀번호를 입력하세요 (8자 이상)',
+                Icons.lock_outline_rounded,
+                suffix: IconButton(
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                    color: const Color(0xFF6B7280),
+                    color: AppTheme.textMuted,
                     size: 20,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      _obscurePassword = !_obscurePassword;
-                    });
-                  },
-                ),
-                filled: true,
-                fillColor: const Color(0xFFF9FAFB),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.5),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
               validator: (val) {
@@ -415,57 +361,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   return '비밀번호를 입력해 주세요.';
                 }
                 if (val.length < 8) {
-                  return '비밀번호는 8자 이상이어야 합니다 (보안 규정).';
+                  return '비밀번호는 8자 이상이어야 합니다.';
                 }
                 return null;
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
-            // Password Confirmation
             const Text(
-              '비밀번호 확인 (CONFIRM PASSWORD)',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF374151),
-              ),
+              '비밀번호 확인',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 6),
             TextFormField(
               controller: _confirmPasswordController,
               obscureText: _obscureConfirmPassword,
               autocorrect: false,
-              decoration: InputDecoration(
-                hintText: '비밀번호를 다시 한번 입력하세요',
-                hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
-                prefixIcon: const Icon(Icons.check_circle_outline, color: Color(0xFF6B7280), size: 20),
-                suffixIcon: IconButton(
+              decoration: _inputDecoration(
+                '비밀번호를 다시 한번 입력하세요',
+                Icons.check_circle_outline,
+                suffix: IconButton(
                   icon: Icon(
                     _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                    color: const Color(0xFF6B7280),
+                    color: AppTheme.textMuted,
                     size: 20,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      _obscureConfirmPassword = !_obscureConfirmPassword;
-                    });
-                  },
-                ),
-                filled: true,
-                fillColor: const Color(0xFFF9FAFB),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.5),
+                  onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
                 ),
               ),
               validator: (val) {
@@ -479,72 +400,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
               },
               onFieldSubmitted: (_) => _handleRegister(),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
-            // Register Submit Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryRed,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryRed,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                elevation: 0,
-              ),
-              onPressed: _isLoading ? null : _handleRegister,
-              child: _isLoading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
-                      ),
-                    )
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.how_to_reg, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          '회원가입 완료 (REGISTER)',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.2,
+                onPressed: _isLoading ? null : _handleRegister,
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                      )
+                    : const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.how_to_reg_rounded, size: 19),
+                          SizedBox(width: 8),
+                          Text(
+                            '계정 등록 완료',
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
                           ),
-                        ),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 14),
-
-            // Back to Login Link
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF374151),
-                backgroundColor: const Color(0xFFF9FAFB),
-                side: const BorderSide(color: Color(0xFFE5E7EB)),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                        ],
+                      ),
               ),
-              onPressed: () => Navigator.pop(context),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.arrow_back, size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    '이미 계정이 있으신가요? 로그인하기',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+            ),
+            const SizedBox(height: 10),
+
+            SizedBox(
+              height: 44,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.textPrimary,
+                  backgroundColor: AppTheme.surfaceWell,
+                  side: const BorderSide(color: AppTheme.cardBorder),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                label: const Text(
+                  '이미 계정이 있으신가요? 로그인하기',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ],
@@ -553,28 +456,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildSecurityFooter() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+  InputDecoration _inputDecoration(String hint, IconData icon, {Widget? suffix}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 13, color: AppTheme.textLight),
+      prefixIcon: Icon(icon, color: AppTheme.textMuted, size: 19),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: AppTheme.surfaceWell,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
       ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.verified_user_outlined, color: Color(0xFF059669), size: 14),
-          SizedBox(width: 6),
-          Text(
-            '비밀번호는 Argon2 안전 해시 암호화 처리되어 데이터베이스에 저장됩니다.',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF6B7280),
-            ),
-          ),
-        ],
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.6),
       ),
     );
   }

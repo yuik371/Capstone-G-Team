@@ -14,11 +14,9 @@ class AccountRequestScreen extends StatefulWidget {
 class _AccountRequestScreenState extends State<AccountRequestScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  // If not logged in yet, allow credentials input to authenticate on-the-fly
   late final TextEditingController _userIdController;
   final _passwordController = TextEditingController();
 
-  // Account Request form controllers (119 구급대 전용)
   final _accountNameController = TextEditingController(text: '종로소방서 704호 특수구급대');
   final _applicantNameController = TextEditingController(text: '김민우');
   final _positionController = TextEditingController(text: '1급 응급구조사 (소방교)');
@@ -58,7 +56,6 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
       _errorMessage = null;
     });
 
-    // 1. If not logged in yet, login first to obtain JWT Bearer Token
     if (ApiService.authToken == null || ApiService.authToken!.isEmpty) {
       final loginId = _userIdController.text.trim();
       final loginPw = _passwordController.text;
@@ -82,7 +79,6 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
       }
     }
 
-    // 2. Submit Account Link Request (POST /auth/link/requests, account_type="amb")
     final result = await ApiService.requestAccountLink(
       accountType: 'amb',
       accountName: _accountNameController.text.trim(),
@@ -94,19 +90,18 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
 
     if (!mounted) return;
 
-    setState(() {
-      _isLoading = false;
-    });
+    setState(() => _isLoading = false);
 
     if (result.success) {
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
+          backgroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Row(
             children: [
-              Icon(Icons.check_circle, color: Color(0xFF059669), size: 24),
+              Icon(Icons.check_circle, color: AppTheme.green, size: 24),
               SizedBox(width: 8),
               Text(
                 '발급 요청 접수 완료',
@@ -120,16 +115,12 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
             children: [
               Text(
                 result.message,
-                style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF374151)),
+                style: const TextStyle(fontSize: 13, height: 1.5, color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
+                decoration: AppTheme.wellDecoration(radius: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -143,8 +134,8 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
               ),
               const SizedBox(height: 10),
               const Text(
-                '※ 관리자가 요청을 수락하면 구조대원 권한이 부여되며, 즉시 긴급 구조콜(/amb/emergency/call)을 사용할 수 있습니다.',
-                style: TextStyle(fontSize: 11, color: Color(0xFF6B7280), height: 1.4),
+                '관리자가 요청을 수락하면 구조대원 권한이 부여되며, 즉시 긴급 구조콜(/amb/emergency/call)을 사용할 수 있습니다.',
+                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted, height: 1.4),
               ),
             ],
           ),
@@ -153,11 +144,12 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryRed,
                 foregroundColor: Colors.white,
+                elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
               onPressed: () {
-                Navigator.pop(ctx); // Close dialog
-                Navigator.pop(context); // Return to previous screen
+                Navigator.pop(ctx);
+                Navigator.pop(context);
               },
               child: const Text('확인', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
@@ -165,9 +157,7 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
         ),
       );
     } else {
-      setState(() {
-        _errorMessage = result.message;
-      });
+      setState(() => _errorMessage = result.message);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -194,13 +184,13 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
             width: 70,
             child: Text(
               label,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF6B7280)),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textMuted),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF1F2937)),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
             ),
           ),
         ],
@@ -216,13 +206,17 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
       backgroundColor: AppTheme.background,
       appBar: AppBar(
         title: const Text(
-          '구조대원 권한 승인 신청 (AUTH LINK)',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF1F2937)),
+          '구조대원 권한 승인 신청',
+          style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
         ),
-        backgroundColor: Colors.white,
-        elevation: 0.5,
+        backgroundColor: AppTheme.surface,
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppTheme.cardBorder),
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF1F2937), size: 18),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.textPrimary, size: 18),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -231,11 +225,11 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 540),
+              constraints: const BoxConstraints(maxWidth: 580),
               child: Column(
                 children: [
                   _buildHeaderBadge(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   _buildFormCard(context, isLoggedIn),
                 ],
               ),
@@ -248,15 +242,15 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
 
   Widget _buildHeaderBadge() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: AppTheme.softRedBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: AppTheme.borderRed),
       ),
       child: const Row(
         children: [
-          Icon(Icons.shield_outlined, color: AppTheme.primaryRed, size: 24),
+          Icon(Icons.shield_outlined, color: AppTheme.primaryRed, size: 22),
           SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -272,10 +266,10 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
                 ),
                 SizedBox(height: 2),
                 Text(
-                  '응급구조 콜(/amb/emergency/call) 및 환자 이송 API는 소속 인증이 완료된 구조대원 계정만 호출할 수 있습니다.',
+                  '응급구조 콜 및 환자 이송 API는 소속 인증이 완료된 구조대원 계정만 호출할 수 있습니다.',
                   style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF7F1D1D),
+                    fontSize: 11.5,
+                    color: AppTheme.darkRed,
                     height: 1.35,
                   ),
                 ),
@@ -289,25 +283,13 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
 
   Widget _buildFormCard(BuildContext context, bool isLoggedIn) {
     return Container(
-      padding: const EdgeInsets.all(26),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.all(24),
+      decoration: AppTheme.panelDecoration(radius: 16),
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Title
             Row(
               children: [
                 Container(
@@ -322,35 +304,35 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
                 const Text(
                   '소속 기관 및 대원 정보 입력',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 15.5,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF111827),
+                    color: AppTheme.textPrimary,
                   ),
                 ),
                 const Spacer(),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: isLoggedIn ? const Color(0xFFECFDF5) : const Color(0xFFFFFBEB),
+                    color: isLoggedIn ? AppTheme.lightGreen : AppTheme.lightAmber,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isLoggedIn ? const Color(0xFFA7F3D0) : const Color(0xFFFDE68A),
+                      color: isLoggedIn ? AppTheme.borderGreen : AppTheme.borderAmber,
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        isLoggedIn ? Icons.verified : Icons.lock_clock,
-                        color: isLoggedIn ? const Color(0xFF059669) : const Color(0xFFD97706),
+                        isLoggedIn ? Icons.verified_rounded : Icons.lock_clock_rounded,
+                        color: isLoggedIn ? AppTheme.green : AppTheme.amber,
                         size: 12,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         isLoggedIn ? 'JWT 인증됨' : '로그인 필요',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w800,
-                          color: isLoggedIn ? const Color(0xFF059669) : const Color(0xFFD97706),
+                          color: isLoggedIn ? AppTheme.green : AppTheme.amber,
                         ),
                       ),
                     ],
@@ -360,18 +342,17 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Error Banner
             if (_errorMessage != null) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: AppTheme.softRedBg,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  border: Border.all(color: AppTheme.borderRed),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, color: Color(0xFF991B1B), size: 18),
+                    const Icon(Icons.error_outline, color: AppTheme.crimson, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -379,7 +360,7 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF991B1B),
+                          color: AppTheme.crimson,
                         ),
                       ),
                     ),
@@ -389,39 +370,34 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
               const SizedBox(height: 16),
             ],
 
-            // If not logged in, prompt credentials
             if (!isLoggedIn) ...[
               Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF9FAFB),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE5E7EB)),
-                ),
+                decoration: AppTheme.wellDecoration(radius: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.account_circle_outlined, size: 16, color: Color(0xFF374151)),
+                        Icon(Icons.account_circle_outlined, size: 16, color: AppTheme.textPrimary),
                         SizedBox(width: 6),
                         Text(
                           '신청자 계정 로그인 (JWT 발급용)',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF374151)),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _userIdController,
-                      decoration: _inputDecoration('아이디 (USERID)', Icons.badge_outlined),
+                      decoration: _inputDecoration('아이디', Icons.badge_outlined),
                       validator: (v) => (v == null || v.trim().isEmpty) ? '아이디를 입력하세요' : null,
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: true,
-                      decoration: _inputDecoration('비밀번호 (PASSWORD)', Icons.lock_outline),
+                      decoration: _inputDecoration('비밀번호', Icons.lock_outline),
                       validator: (v) => (v == null || v.isEmpty) ? '비밀번호를 입력하세요' : null,
                     ),
                   ],
@@ -430,10 +406,9 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
               const SizedBox(height: 16),
             ],
 
-            // 1. Ambulance Unit Name
             const Text(
-              '소속 소방서 / 구급대 명칭 (UNIT NAME)',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF374151)),
+              '소속 소방서 / 구급대 명칭',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 6),
             TextFormField(
@@ -443,7 +418,6 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
             ),
             const SizedBox(height: 14),
 
-            // 2. Applicant Name & Position
             Row(
               children: [
                 Expanded(
@@ -452,7 +426,7 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
                     children: [
                       const Text(
                         '신청 대원 성명',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF374151)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                       ),
                       const SizedBox(height: 6),
                       TextFormField(
@@ -470,7 +444,7 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
                     children: [
                       const Text(
                         '직책 / 직급',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF374151)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
                       ),
                       const SizedBox(height: 6),
                       TextFormField(
@@ -485,10 +459,9 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
             ),
             const SizedBox(height: 14),
 
-            // 3. Phone
             const Text(
-              '대원 연락처 (PHONE)',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF374151)),
+              '대원 연락처',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 6),
             TextFormField(
@@ -503,10 +476,9 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
             ),
             const SizedBox(height: 14),
 
-            // 4. Reason
             const Text(
-              '신청 사유 (REASON)',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF374151)),
+              '신청 사유',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
             ),
             const SizedBox(height: 6),
             TextFormField(
@@ -514,13 +486,22 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
               maxLines: 3,
               decoration: InputDecoration(
                 hintText: '구조대원 권한 신청 사유를 구체적으로 작성해 주세요',
-                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
+                hintStyle: const TextStyle(fontSize: 12, color: AppTheme.textLight),
                 filled: true,
-                fillColor: const Color(0xFFF9FAFB),
+                fillColor: AppTheme.surfaceWell,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.5)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppTheme.cardBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppTheme.cardBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.6),
+                ),
               ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return '신청 사유를 입력하세요';
@@ -528,35 +509,36 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
 
-            // Submit Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryRed,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryRed,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: _isLoading ? null : _handleSubmit,
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                      )
+                    : const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.send_rounded, size: 18),
+                          SizedBox(width: 8),
+                          Text(
+                            '구조대원 권한 신청 제출',
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
+                          ),
+                        ],
+                      ),
               ),
-              onPressed: _isLoading ? null : _handleSubmit,
-              child: _isLoading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                    )
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.send, size: 18),
-                        SizedBox(width: 8),
-                        Text(
-                          '구조대원 권한 신청 제출 (SUBMIT REQUEST)',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
-                        ),
-                      ],
-                    ),
             ),
           ],
         ),
@@ -567,14 +549,23 @@ class _AccountRequestScreenState extends State<AccountRequestScreen> {
   InputDecoration _inputDecoration(String hint, IconData icon) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF9CA3AF)),
-      prefixIcon: Icon(icon, color: const Color(0xFF6B7280), size: 18),
+      hintStyle: const TextStyle(fontSize: 12.5, color: AppTheme.textLight),
+      prefixIcon: Icon(icon, color: AppTheme.textMuted, size: 18),
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: AppTheme.surfaceWell,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.5)),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppTheme.primaryRed, width: 1.6),
+      ),
     );
   }
 }
